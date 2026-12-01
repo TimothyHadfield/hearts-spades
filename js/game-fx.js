@@ -239,7 +239,8 @@
   function illegal(cardEl) {
     if (!fx()) return;
     fx().play("error");
-    fx().shake(cardEl);
+    // the fan holds each card in place with its own transform, which shake would replace (the card jumped to the left edge): shake the face inside it
+    fx().shake((cardEl && cardEl.querySelector && cardEl.querySelector(".pc")) || cardEl);
   }
 
   const api = { init, observe, events, illegal, speed };
