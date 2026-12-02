@@ -6,14 +6,15 @@
   let el = null;
   let lab = { cards: new Set(), result: null };
 
-  // Measured by tools/sim-hearts.js and tools/sim-spades.js (see docs/strength.md for commands and dates).
+  // Measured by tools/sim-hearts.js and tools/sim-spades.js (see docs/strength.md for commands and dates);
+  // the Hard rows by tools/arena.js on 2026-12-01 (docs/ai-strength.md).
   const STRENGTH = {
     hearts: {
       note: "Average points per hand against three Medium players (lower is better; 6.5 = an even share).",
       rows: [
         { level: "Easy", v: 12.51, n: 8000 },
         { level: "Medium", v: 6.69, n: 32000 },
-        { level: "Hard", v: 5.62, n: 2002 },
+        { level: "Hard", v: 4.64, n: 800 },
       ],
       unit: "pts/hand", lowerBetter: true,
     },
@@ -22,7 +23,7 @@
       rows: [
         { level: "Easy", v: 11.0, n: 2000, extra: "" },
         { level: "Medium", v: 50.2, n: 2000, extra: "" },
-        { level: "Hard", v: 90.9, n: 308, extra: "" },
+        { level: "Hard", v: 90.8, n: 120, extra: "" },
       ],
       unit: "% won", lowerBetter: false,
     },

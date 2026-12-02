@@ -73,7 +73,7 @@
       const g = merge("hearts", ctx.pub, ctx.mine);
       const h = g.hand;
       if (h.phase === "done") return { type: "next" };
-      if (h.phase === "pass") return { type: "pass", cards: HA.choosePass(h.hands[seat], ctx.pub.level, rng) };
+      if (h.phase === "pass") return { type: "pass", cards: HA.choosePass(h.hands[seat], ctx.pub.level, rng, { offset: h.passOffset, players: h.hands.length, opts: g.opts }) };
       return { type: "play", card: HA.chooseMove(h, seat, ctx.pub.level, rng, g.opts) };
     },
   });

@@ -1,5 +1,12 @@
 # Hearts & Spades — chat log
 
+## 2026-12-01 — stronger Hard computers (builder agent)
+- **Asked (Tim, all games):** "could you also deploy a bunch of agents to work on making the computers a lot better at the board and card games? I eventually want to make them all basically perfect, but let's just start with very very good for now".
+- **Decided:** keep the level names; the new brain goes into Hard (generic name). Method = determinized look-ahead (PIMC) made ~50x faster with bit-mask simulators, plus inference from play (Hearts) and bids (Spades), a look-ahead Hearts pass and a simulated Spades bid with a nil margin. ISMCTS parked (too slow for a phone in under 1 s).
+- **Built:** `js/hearts-ai.js`, `js/spades-ai.js` (fast sims, Hard search, Hard pass/bid); pass direction handed to `choosePass` from `hearts-ui.js` and `net-games.js`; Lab Hard numbers; `tools/arena.js`, `tools/baseline/`, `tools/time-ai.js`, `tests/ai.test.js`, `docs/ai-strength.md`; cache 20261201a.
+- **Verified:** arena — Hearts new Hard vs 3 old Hard 6.26 vs 7.54 pts/hand (1,120 hands, gap −1.81 to −0.75); Spades new vs old Hard team 73% of 100 games (65.5–80.5%); old-vs-old even. Spades simulator and Spades fair-play tests seen failing on deliberately broken/peeking code first. Real page in WebKit 393 px and 1280 px: 44 cards played vs Hard in each game, no console errors, no overflow. Node suites all pass.
+- **Open:** see NOT verified (phone timing reasoned, online Hard rooms not played, variants not strength-measured, ratings unchanged).
+
 ## 2026-11-27 — fit pass (builder agent)
 - **Asked (Tim, all games):** "the cards ... are really small and the numbers are hard to see ... make sure the user can actually see the full screen and everything". Scope: spacing/sizing only.
 - **Measured before:** 13-card hand at 320x568 had 50 px cards (suit under the rank 8.4 px); sideways 659x393 had 44 px cards ("10" drawn at 10.6 px, suit 7.4 px) with ~170 px of empty felt each side of the fan; trick suits 8.7 px sideways. Phone, laptop, wide, seat names/scores/bids (12-18 px, none cut) were already fine.

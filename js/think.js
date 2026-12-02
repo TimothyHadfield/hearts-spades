@@ -8,7 +8,7 @@
   function start() {
     if (worker || broken || typeof Worker === "undefined") return worker;
     try {
-      worker = new Worker("js/worker.js?v=2026-11-27a");
+      worker = new Worker("js/worker.js?v=2026-12-01a");
       worker.onmessage = (e) => {
         const w = waiting.get(e.data.id);
         if (!w) return;

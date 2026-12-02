@@ -70,7 +70,7 @@
     S.dealAnim = true;
     // Computers choose their passes straight away; you pick yours.
     if (g.hand.phase === "pass") {
-      for (let s = 1; s < g.hand.hands.length; s++) S.game = H.apply(S.game, { type: "pass", seat: s, cards: AI.choosePass(S.game.hand.hands[s], S.level) });
+      for (let s = 1; s < g.hand.hands.length; s++) S.game = H.apply(S.game, { type: "pass", seat: s, cards: AI.choosePass(S.game.hand.hands[s], S.level, null, { offset: g.hand.passOffset, players: g.hand.hands.length, opts: g.opts }) });
     }
     persist();
     step();

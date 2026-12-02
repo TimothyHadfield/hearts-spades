@@ -2,7 +2,7 @@
 
 ## START HERE
 Read order: this file → CLAUDE.md → docs/rules-check.md → docs/ideas.md → chat.md.
-Last updated: 2026-11-27 (fit pass: bigger hand cards at SE height and sideways; builder agent).
+Last updated: 2026-12-01 (stronger Hard computers for both games; builder agent).
 
 ## Goal right now
 Hearts and Spades in one site. Play against measured computers, use study helpers, play online with friends, and keep score at a real table. Phase 1 and phase 2 of the games brief are both done.
@@ -10,9 +10,10 @@ Hearts and Spades in one site. Play against measured computers, use study helper
 ## Status
 | Area | State |
 |---|---|
-| Hearts vs 3 computers (Easy/Medium/Hard) | Done. Measured: Easy 12.51, Medium 6.69, Hard 5.62 points per hand against Medium (lower is better) |
+| Stronger Hard (2026-12-01) | Done (docs/ai-strength.md). Hearts: fast bit-mask simulator, deals weighted by the others' play, look-ahead pass. New Hard vs 3 old Hard: 6.26 vs 7.54 pts/hand (gap −1.28, 95% −1.81 to −0.75, 1,120 hands). Spades: fast simulator, 150 deals/move, bid by 300 deals with bid inference and nil margin. New Hard team vs old Hard team: 73% of 100 games (65.5–80.5%). Arena: `node tools/arena.js hearts|hearts-games|spades|spades-hands <n> new:hard base:hard <seed> 2`; frozen old computers in `tools/baseline/`; timing `node tools/time-ai.js`; tests `node tests/ai.test.js` (simulators match the engine card for card; fair-play checks) |
+| Hearts vs 3 computers (Easy/Medium/Hard) | Done. Measured: Easy 12.51, Medium 6.69, Hard 4.64 (was 5.62) points per hand against Medium (lower is better) |
 | Hearts helpers | Done: cards-left tracker, key-card odds, moon warning, hint, points-lost study |
-| Spades (you + computer partner vs 2) | Done. Nil, blind nil (Settings), bags. Measured: Easy 11.0%, Medium 50.2%, Hard 90.9% games won against Medium |
+| Spades (you + computer partner vs 2) | Done. Nil, blind nil (Settings), bags. Measured: Easy 11.0%, Medium 50.2%, Hard 90.8% (new Hard, 120 games; old 90.9%) games won against Medium |
 | Spades helpers | Done: bid advisor (trick histogram, nil odds, best bid), make-it odds, hint, points lost |
 | Variants (Settings) | Done, see docs/rules-check.md |
 | Scorekeeper (real table) | Done for both games (Score tab) |
@@ -79,6 +80,7 @@ Every table render calls `GameFX.observe(kind, snapshot, el)`; `events()` diffs 
 | Any button | `tap` (Button clicks) | — |
 
 ## Traps
+- **AI simulators must match the engine (2026-12-01):** `HeartsAI.fast` / `SpadesAI.fast` re-implement the rules and Medium's play on bit masks. Any change to `mediumMove`, `legal` or scoring must be mirrored there; `node tests/ai.test.js` catches a mismatch. `choosePass(hand, level, rnd, {offset, players, opts})`: without the context Hard passes like Medium.
 - **FX.shake replaces an element's `transform` (2026-12-01):** the hand fan positions `.hc` by transform, so tapping an unplayable card threw it to the left edge for 0.4 s. `illegal()` now shakes the `.pc` face inside. My stats kit 1.1.1 copied. Test: `tests/shake.ui.mjs`.
 - **Extra card numbers (2026-10-28):** 52 = Little Joker, 53 = Big Joker, 54 = the high 2♠ (ranks 14/15/13, suit spades) in `js/cards.js`. Spades deals use `Spades.deckFor(opts)`, never `C.deck()`; each hand stores `h.deck`, and AI/tracker loops go over `h.deck` (not 0..51). `played` arrays are 55 long. Hearts never sees these cards.
 - **Kits re-copied 2026-10-28 (sweep, 49b5d81):** game-coach 1.2.0 (offer `place:'auto'`, avoid Deal) and game-pwa 1.4.0, build `20261028b` / `2026-10-28b`; `select.num` has its own dark arrow (appearance none). pwa-check now passes 18/18 in WebKit too. Earlier (2026-10-27 kitfix) 1.1.0 / 1.3.0; copies stay byte-identical to `../_coach` / `../_pwa`. The old random SE "trick clear of seats" failure was real (fixed 2026-10-28: your long won pile/point fan reached your trick card; `--wmax`/`--pmax` caps on `.seat.bottom`); the layout test now has 3 fixed "long piles" deals.
@@ -121,6 +123,7 @@ Every table render calls `GameFX.observe(kind, snapshot, el)`; `events()` diffs 
 - Visibility (2026-10-27, Tim didn't pick): side seats sit high; your trick card overlaps Across's (yours on top); moon/make-bid chip in the felt's bottom-right corner; on phone the side seats' point cards sit beside their tricks (row, not column).
 
 ## NOT verified
+- Stronger Hard (2026-12-01): phone speed reasoned from laptop CPU time ×3 (not timed on an iPhone); the Hearts Hard pass runs on the page at the deal (~0.1 s laptop); online rooms with Hard computers not played (same functions, called with the pass direction); 3/5-player and house-rule variants covered by the simulator equivalence test only, not measured for strength; `tests/layout.test.mjs` not re-run (no layout change); My stats ratings (Hard 2060 / 1930) not changed.
 - On a real iPhone (only WebKit headless at 393 px). Real-device speed of Hard/hint is reasoned to be fine, not measured.
 - Online with 3–4 real people at once (tested with 2 browsers + computers).
 - Online reconnect after a phone sleeps for a long time.
