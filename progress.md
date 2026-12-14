@@ -10,6 +10,7 @@ Hearts and Spades in one site. Play against measured computers, use study helper
 ## Status
 | Area | State |
 |---|---|
+| Game log + challenge games (2026-12-14) | Done. Shared kit game-profile 2.0; Hearts and Spades keep separate logs. `LOG`, `details()` and `sync()` in profile-hs.js (sync runs on every redraw and opens / carries on the record). Challenge switch on both start panels and the online sheet; Hint, Undo, Replay, the trackers and study help are off in one (`S.chal`, `aid()`); quitting = loss. Online games are now logged too (not rated). Test: `node tests/challenge.ui.mjs <url> [shots]`. Online not tried on real Firebase. |
 | Stronger Hard (2026-12-01) | Done (docs/ai-strength.md). Hearts: fast bit-mask simulator, deals weighted by the others' play, look-ahead pass. New Hard vs 3 old Hard: 6.26 vs 7.54 pts/hand (gap −1.28, 95% −1.81 to −0.75, 1,120 hands). Spades: fast simulator, 150 deals/move, bid by 300 deals with bid inference and nil margin. New Hard team vs old Hard team: 73% of 100 games (65.5–80.5%). Arena: `node tools/arena.js hearts|hearts-games|spades|spades-hands <n> new:hard base:hard <seed> 2`; frozen old computers in `tools/baseline/`; timing `node tools/time-ai.js`; tests `node tests/ai.test.js` (simulators match the engine card for card; fair-play checks) |
 | Hearts vs 3 computers (Easy/Medium/Hard) | Done. Measured: Easy 12.51, Medium 6.69, Hard 4.64 (was 5.62) points per hand against Medium (lower is better) |
 | Hearts helpers | Done: cards-left tracker, key-card odds, moon warning, hint, points-lost study |

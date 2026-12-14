@@ -49,6 +49,59 @@
     spades: { level: "medium", opts: { target: 200 } },
   };
 
+  /* ------------ the game log (kit 2.0): names for the Stats tab, and one game's numbers ------------ */
+  const NOTE = "No undo, hints or study help. Quitting is a loss.";
+  const LOG = {
+    hearts: { scoreName: "Points", othersName: "Best opponent", low: true, roundsName: "Hands", note: NOTE,
+      x: { pph: { name: "Points per hand", dp: 1 }, clean: { name: "Hands with no points", pct: true }, worst: { name: "Worst hand" }, moon: { name: "Moons shot", dp: 2 }, place: { name: "Finished in place", dp: 1 } } },
+    spades: { scoreName: "Team points", othersName: "Their points", roundsName: "Hands", note: NOTE, par: () => 0.5,
+      x: { con: { name: "Team bid made", pct: true }, bid: { name: "Your bid", dp: 1 }, trk: { name: "Your tricks", dp: 1 }, bags: { name: "Bags per hand", dp: 1 }, nil: { name: "Nils made", dp: 2 }, nilx: { name: "Nils failed", dp: 2 } } },
+  };
+  const VAR = { standard: "", maria: "Black Maria", spot: "Spot Hearts", whiz: "Whiz", mirror: "Mirror", suicide: "Suicide" };
+  const variant = (game, o) => ["To " + o.target, VAR[game === "hearts" ? o.points : o.bidding], game === "spades" && o.jokers ? "Jokers" : ""].filter(Boolean).join(", ");
+  const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  /** g = the engine's game, me = my seat. */
+  function details(game, g, me) {
+    const H = g.history || [];
+    const base = { rounds: H.length, variant: variant(game, g.opts) };
+    if (game === "hearts") {
+      const pts = H.map((x) => x.pts[me]), others = g.scores.filter((_, i) => i !== me);
+      return Object.assign(base, { score: g.scores[me], others, players: g.scores.length,
+        x: { pph: mean(pts), clean: mean(pts.map((p) => (p <= 0 ? 1 : 0))), worst: pts.length ? Math.max(...pts) : null, moon: H.filter((x) => x.moonBy === me).length, place: g.over ? 1 + others.filter((o) => o < g.scores[me]).length : null } });
+    }
+    const us = me % 2, pal = (me + 2) % 4, n = (b) => (b > 0 ? b : 0);
+    const team = H.map((h) => ({ bid: n(h.bids[me]) + n(h.bids[pal]), got: h.tricks[me] + h.tricks[pal] })), nils = H.filter((h) => h.bids[me] === 0);
+    return Object.assign(base, { score: g.scores[us], others: [g.scores[1 - us]], players: 4,
+      x: { con: mean(team.filter((t) => t.bid).map((t) => (t.got >= t.bid ? 1 : 0))), bid: mean(H.filter((h) => h.bids[me] > 0).map((h) => h.bids[me])), trk: mean(H.map((h) => h.tricks[me])),
+        bags: mean(team.map((t) => Math.max(0, t.got - t.bid))), nil: nils.filter((h) => !h.tricks[me]).length, nilx: nils.filter((h) => h.tricks[me]).length } });
+  }
+  /** Keeps the log in step with the table; called on every redraw (the kit ignores repeats).
+   *  S = the table (or null), R = the online room, saved = a local game waits in storage. Returns: is this a challenge game? */
+  function sync(game, onPlay, S, R, saved, me) {
+    const P = root.Profile;
+    if (!use(game, onPlay)) return false;
+    if (!R && !(root.OnlineUI && root.OnlineUI.savedRoom(game))) P.settle(false, "online");
+    if (!S) { if (!R && !saved) P.settle(false); return false; }
+    const g = S.game, n = g.scores.length === 2 ? 4 : g.scores.length;
+    if (S.online) {
+      if (!R || !R.snap) return false;
+      if (g.over) { if (P.openGame("online")) { const w = game === "hearts" ? g.winners.includes(me) : g.winner === me % 2, tie = game === "hearts" && w && g.winners.length > 1;
+        P.recordResult({ mode: "online", won: w && !tie, draw: tie, log: Object.assign(details(game, g, me), { slot: "online" }) }); } return P.isChallenge("online"); }
+      const cpu = (R.snap.seats || []).filter((x) => x.kind === "computer").length;
+      P.begin({ slot: "online", key: R.snap.code, mode: "online", players: n, variant: variant(game, g.opts), opp: cpu ? Array(cpu).fill(S.level) : null });
+      return P.isChallenge("online");
+    }
+    if (S.tutorial) return false;
+    if (S.done) return !!S.chal;
+    const seat = game === "spades" && g.hand && !g.handNo ? ((me - g.hand.dealer + 3) % 4) + 1 : null;
+    P.begin({ key: S.id, mode: "computer", level: S.level, players: n, seat, opp: Array(game === "hearts" ? n - 1 : 2).fill(S.level), variant: variant(game, g.opts), daily: !!S.daily, challenge: S.isNew ? undefined : false });
+    return P.isChallenge();
+  }
+
+  /** Asks once before a challenge game is lost (the sheet's buttons can fire twice). */
+  let asking = null;
+  function ask(slot) { return asking || (asking = (root.Profile ? root.Profile.confirmQuit(slot) : Promise.resolve(true)).finally(() => { asking = null; })); }
+
   let active = null;
   /** Point the profile kit at this game's stats (Hearts and Spades are kept apart). */
   function use(game, onPlay) {
@@ -57,7 +110,7 @@
     active = game;
     root.Profile.init({
       game, levels: LEVELS[game], achievements: ACH[game],
-      modes: { computer: { name: "vs computer" }, help: { name: "With help" } },
+      modes: { computer: { name: "vs computer" }, help: { name: "With help" }, online: { name: "Online" } }, log: LOG[game],
       daily: { title: "Daily game", onPlay: () => onPlay && onPlay() },
     });
     return true;
@@ -87,7 +140,7 @@
     return { mode, level: mode === "computer" ? g.level : null, won: w, draw, score, daily: !!g.daily, extra };
   }
 
-  const api = { LEVELS, ACH, DAILY, RANK, use, result };
+  const api = { LEVELS, ACH, DAILY, RANK, LOG, use, result, variant, details, sync, ask };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.HSProfile = api;
 })(typeof window !== "undefined" ? window : globalThis);

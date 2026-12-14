@@ -18,13 +18,13 @@
 
   function persist() {
     if (S && S.online) return;   // online games live in the room
-    Store.data.games.spades = S ? { game: S.game, level: S.level, handStudy: S.handStudy, looked: S.looked, recorded: S.recorded, bidLoss: S.bidLoss, tricks: S.tricks, handStart: S.handStart, undo: S.undo, helped: S.helped, daily: S.daily, done: S.done } : null;
+    Store.data.games.spades = S ? { game: S.game, level: S.level, handStudy: S.handStudy, looked: S.looked, recorded: S.recorded, bidLoss: S.bidLoss, tricks: S.tricks, handStart: S.handStart, undo: S.undo, helped: S.helped, daily: S.daily, done: S.done, id: S.id, chal: S.chal } : null;
     Store.save();
   }
   function blank(game, level) {
     return { game, level, sel: new Set(), freshTrick: new Set(), showTrick: null, collecting: false, hint: null, lastLoss: null,
       handStudy: [], dealAnim: false, busy: false, recorded: -1, advice: null, adviceP: null, bidPick: null, looked: true, make: null, bidLoss: null, thinking: false, cpuPending: null,
-      tricks: [], handStart: null, undo: null, helped: false, daily: null, done: false };
+      tricks: [], handStart: null, undo: null, helped: false, daily: null, id: Date.now(), chal: false, isNew: false, done: false };
   }
   function restore() {
     const sv = Store.data.games.spades;
@@ -32,7 +32,7 @@
     S = blank(sv.game, sv.level);
     S.handStudy = sv.handStudy || []; S.looked = sv.looked !== false; S.recorded = sv.recorded ?? -1; S.bidLoss = sv.bidLoss || null;
     S.tricks = sv.tricks || []; S.handStart = sv.handStart || null; S.undo = sv.undo || null;
-    S.helped = !!sv.helped; S.daily = sv.daily || null; S.done = !!sv.done;
+    S.helped = !!sv.helped; S.daily = sv.daily || null; S.done = !!sv.done; S.id = sv.id || 1; S.chal = !!sv.chal;
     // Closed mid-sweep of the last trick: the hand ended but was never counted.
     if (S.game.hand.phase === "done") onHandDone();
   }
@@ -54,6 +54,7 @@
     quit();
     gen++;
     S = blank(S_.apply(null, { type: "new", opts: optsFromCfg() }), cfg().level);
+    S.isNew = true;
     S.game.dealer = Math.floor(Math.random() * 4); // random first dealer, like a real table (Daily keeps its fixed start)
     dealNext();
   }
@@ -128,14 +129,15 @@
   }
 
   /** A Daily game: today's deals (the same for everyone), standard rules, Medium computers, game to 200. No Undo. */
-  function startDaily() {
+  async function startDaily() {
     const P = root.Profile, D = root.HSProfile && root.HSProfile.DAILY.spades;
     if (!P || !D) return;
+    if (!(await leaveOk())) return;
     quit();
     gen++;
     const day = P.daily.date();
     S = blank(S_.apply(null, { type: "new", opts: D.opts }), D.level);
-    S.daily = { day, seed: P.daily.seed(day, "spades") >>> 0 || 1 };
+    S.isNew = true; S.daily = { day, seed: P.daily.seed(day, "spades") >>> 0 || 1 };
     if (root.App && root.App.tab !== "spades") root.App.go("spades");
     dealNext();
   }
@@ -147,8 +149,13 @@
   }
 
   /** The game is over (or abandoned): into the player profile, once. */
+  /** The game log follows the table (shared kit); a challenge game turns hints, Undo, Replay and study help off. */
+  function sync() { return root.HSProfile && root.Profile ? root.HSProfile.sync("spades", startDaily, S, R, !!Store.data.games.spades, ME) : false; }
+  const aid = (key) => cfg()[key] && !(S && S.chal);
+  const leaveOk = () => (root.HSProfile ? root.HSProfile.ask() : Promise.resolve(true));
   function recordGame() {
     if (!S || S.online || S.done) return;
+    S.chal = sync();
     S.done = true;
     persist();
     const HP = root.HSProfile;
@@ -156,10 +163,10 @@
     const g = S.game;
     const nils = g.history.filter((x) => x.bids[ME] === 0 && x.tricks[ME] === 0).length;
     const blindNils = g.history.filter((x) => x.bids[ME] === 0 && x.blind[ME] && x.tricks[ME] === 0).length;
-    root.Profile.recordResult(HP.result({
+    root.Profile.recordResult(Object.assign({ log: Object.assign(HP.details("spades", g, ME), g.over ? {} : { abort: true }) }, HP.result({
       game: "spades", over: !!g.over, winner: g.winner, us: US, scores: g.scores, level: S.level, helped: S.helped, daily: !!S.daily,
       nils, blindNils, bidding: g.opts.bidding,
-    }));
+    })));
   }
 
   function openStats() {
@@ -168,10 +175,10 @@
 
   /** Undo goes back to just before your last card or bid (offline, never in the Daily). */
   function keepUndo(before) {
-    if (!S.online && !S.daily) S.undo = { game: before, study: S.handStudy.length, tricks: S.tricks.length, bidLoss: S.bidLoss };
+    if (!S.online && !S.daily && !S.chal) S.undo = { game: before, study: S.handStudy.length, tricks: S.tricks.length, bidLoss: S.bidLoss };
   }
   function undo() {
-    if (!S || !S.undo || S.online || S.daily) return;
+    if (!S || !S.undo || S.online || S.daily || S.chal) return;
     const u = S.undo;
     gen++;
     S.game = u.game; S.handStudy.length = Math.min(S.handStudy.length, u.study); S.tricks.length = u.tricks; S.bidLoss = u.bidLoss || null;
@@ -263,12 +270,13 @@
 
   // ----------------------------------------------------------------- render
   function render() {
+    const ch = sync(); if (S && S.chal !== ch) { S.chal = ch; persist(); }
     if (!el) return;
     if (!S) return renderStart();
     const g = S.game, h = g.hand;
     const a = actor();
     const myAct = a && a.seat === ME && !S.busy ? a.kind : null;
-    if (myAct === "bid" && S.looked && (cfg().advisor || cfg().study)) computeAdvice();
+    if (myAct === "bid" && S.looked && (aid("advisor") || aid("study"))) computeAdvice();
     const trickShown = S.showTrick ? S.showTrick.cards : h.trick;
     const win = S.showTrick ? S.showTrick.winner : -1;
 
@@ -292,18 +300,18 @@
       : `<div class="felt-msg">Partner bid blind nil and gave you 2 cards. Pick 2 to give back.</div>`;
     else if (h.phase === "bid") center = `<div class="felt-msg">Bidding…</div>`;
 
-    const makeChip = S.make && S.make.bid !== null && h.phase === "play" ? makeChipHTML() : "";
+    const makeChip = !S.chal && S.make && S.make.bid !== null && h.phase === "play" ? makeChipHTML() : "";
 
     const bar = `<div class="bar"><div class="grow"><span class="title">Us ${g.scores[US]} <span style="color:var(--muted);font-weight:500;font-size:12px">${g.bags[US]} bag${g.bags[US] === 1 ? "" : "s"}</span> · <span class="warm">Them ${g.scores[THEM]}</span> <span style="color:var(--muted);font-weight:500;font-size:12px">${g.bags[THEM]}</span></span>` +
       `<span class="meta">Hand ${g.handNo + (h.phase === "done" ? 0 : 1)} · to ${g.opts.target} · ${S.level}${h.phase === "play" ? ` · bids ${teamBid(h, US)}–${teamBid(h, THEM)}` : ""}</span></div>` +
-      `<button class="btn sm hint-btn${S.hint ? " on" : ""}${S.thinking ? " thinking" : ""}" data-act="hint" ${myAct && S.looked && !S.thinking ? "" : "disabled"}>Hint</button>` +
+      (S.chal ? root.Profile.markHTML(S.online ? "online" : "g") : `<button class="btn sm hint-btn${S.hint ? " on" : ""}${S.thinking ? " thinking" : ""}" data-act="hint" ${myAct && S.looked && !S.thinking ? "" : "disabled"}>Hint</button>`) +
       `<button class="icon-btn" data-act="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>`;
 
     const td = T.trackerData(h, ME);
     el.innerHTML = `<div class="game"><div class="game-main">${bar}` +
       `<div class="table tbl-surface tbl-felt-green${padOut ? " end" : ""}"><div class="felt">${seats}${T.trickHTML(trickShown, ME, S.freshTrick, win, S.collecting ? win : null)}${S.dealAnim && !S.flipAll ? T.deckHTML() : ""}${center}${makeChip}</div>` +
       (padOut ? `<div class="pad-slot">${summaryHTML()}</div>` :
-        (cfg().tracker && h.phase === "play" ? T.stripHTML(td, NAMES, ME) : "") +
+        (aid("tracker") && h.phase === "play" ? T.stripHTML(td, NAMES, ME) : "") +
         `<div class="prompt" id="s-prompt">${promptHTML(myAct)}</div>` +
         `<div class="hand-wrap">${handFor(h, myAct)}</div>`) +
       `</div></div><aside class="game-side">${sideHTML(td)}</aside></div>`;
@@ -355,19 +363,19 @@
     } else if (myAct === "play") {
       msg = `<b>${h.trick.length ? "Your turn" : "Your lead"}</b>` + (S.sel.size ? `<span class="small">Tap again to play</span>` : lossLine());
       if (S.hint && S.hint.list) btn = T.help("ev");
-      if (S.undo && !S.online && !S.daily) btn = `<button class="btn sm" data-act="undo">Undo</button>` + btn;
+      if (S.undo && !S.online && !S.daily && !S.chal) btn = `<button class="btn sm" data-act="undo">Undo</button>` + btn;
     } else if (h.phase === "done") {
       msg = `<b>${g.over ? "Game over" : "Hand over"}</b>` + lossLine();
     } else {
       const a = actor();
-      if (S.undo && !S.online && !S.daily) btn = `<button class="btn sm" data-act="undo">Undo</button>`;
+      if (S.undo && !S.online && !S.daily && !S.chal) btn = `<button class="btn sm" data-act="undo">Undo</button>`;
       msg = (S.busy && S.showTrick ? `${T.esc(nm(S.showTrick.winner))} take${S.showTrick.winner === ME ? "" : "s"} it` : a ? `${T.esc(nm(a.seat))} is ${a.kind === "bid" ? "bidding" : a.kind === "exchange" ? "passing cards" : "playing"}…` : "") + lossLine();
     }
     return `<div class="msg">${msg}</div>${btn}`;
   }
 
   function lossLine() {
-    if (!cfg().study) return "";
+    if (!aid("study")) return "";
     const L = S.lastLoss;
     if (!L) return S.bidLoss ? `<span class="small">Bid: ${S.bidLoss.mine === 0 ? "nil" : S.bidLoss.mine} · lost ${S.bidLoss.lost.toFixed(0)} pts${S.bidLoss.best !== S.bidLoss.mine ? " (best " + (S.bidLoss.best === 0 ? "nil" : S.bidLoss.best) + ")" : ""}</span>` : "";
     const color = L.lost < 2 ? "var(--good)" : L.lost < 8 ? "var(--accent-warm)" : "var(--bad)";
@@ -376,9 +384,9 @@
 
   function bidPanelHTML() {
     const h = S.game.hand, g = S.game;
-    const A = cfg().advisor ? S.advice : null;
+    const A = aid("advisor") ? S.advice : null;
     let adv = "";
-    if (cfg().advisor && !A) {
+    if (aid("advisor") && !A) {
       // Same shape as the finished advisor, so nothing moves when the numbers arrive.
       adv = `<div class="row" style="justify-content:space-between"><span class="muted">Working out your hand…</span><span>&nbsp;</span></div>` +
         `<div class="dist">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<div class="b"><i style="height:0"></i><span>${i}</span></div>`).join("")}</div>` +
@@ -418,9 +426,9 @@
     const lost = S.handStudy.reduce((a, x) => a + x.lost, 0) + (S.bidLoss ? S.bidLoss.lost : 0);
     const title = g.over ? (g.winner === US ? "You win!" : "They win") : "Hand " + g.handNo;
     return `<div class="panel-c pad"><h3>${title}</h3>${team(US)}${team(THEM)}` +
-      (cfg().study ? `<div class="muted">Points lost this hand: <b style="color:${lost < 5 ? "var(--good)" : lost < 20 ? "var(--accent-warm)" : "var(--bad)"}">${lost.toFixed(0)}</b> ${T.help("lost")}</div>` : "") +
+      (aid("study") ? `<div class="muted">Points lost this hand: <b style="color:${lost < 5 ? "var(--good)" : lost < 20 ? "var(--accent-warm)" : "var(--bad)"}">${lost.toFixed(0)}</b> ${T.help("lost")}</div>` : "") +
       `<div class="row" style="margin-top:12px">${S.tricks && S.tricks.length && !S.online ? `<button class="btn" data-act="review">Tricks</button>` : ""}` +
-      `${S.handStart && !S.online && !S.daily ? `<button class="btn" data-act="replay" title="Play this hand again with the same cards">Replay</button>` : ""}<span style="flex:1"></span>${g.over ? `<button class="btn primary" data-act="new">New game</button>` : `<button class="btn primary" data-act="next">Next hand</button>`}</div></div>`;
+      `${S.handStart && !S.online && !S.daily && !S.chal ? `<button class="btn" data-act="replay" title="Play this hand again with the same cards">Replay</button>` : ""}<span style="flex:1"></span>${g.over ? `<button class="btn primary" data-act="new">New game</button>` : `<button class="btn primary" data-act="next">Next hand</button>`}</div></div>`;
   }
 
   function sideHTML(td) {
@@ -433,8 +441,8 @@
     let study = S.handStudy.map((x) => `<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0"><span>Trick ${x.trick} · ${C.name(x.card)}${x.best !== x.card ? ` <span style="color:var(--muted)">(best ${C.name(x.best)})</span>` : ""}</span><b style="color:${x.lost < 2 ? "var(--good)" : x.lost < 8 ? "var(--accent-warm)" : "var(--bad)"}">${x.lost.toFixed(0)}</b></div>`).join("");
     if (S.bidLoss) study = `<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0"><span>Bid ${S.bidLoss.mine === 0 ? "nil" : S.bidLoss.mine}${S.bidLoss.best !== S.bidLoss.mine ? ` <span style="color:var(--muted)">(best ${S.bidLoss.best === 0 ? "nil" : S.bidLoss.best})</span>` : ""}</span><b>${S.bidLoss.lost.toFixed(0)}</b></div>` + study;
     return `<div class="side-sec"><div class="pad side-pad"><h4>Scores · game to ${g.opts.target}</h4>${hist}</div></div>` +
-      (cfg().tracker && h.phase === "play" ? `<div class="side-sec"><h4>Cards left ${T.help("tracker")}</h4>${T.trackerDetailHTML(td, NAMES, ME, null)}</div>` : "") +
-      (cfg().study ? `<div class="side-sec fill"><h4>Points lost ${T.help("lost")}</h4>${study || `<div class="muted" style="font-size:13px">Your bid and plays show here with the points each one lost.</div>`}</div>` : "");
+      (aid("tracker") && h.phase === "play" ? `<div class="side-sec"><h4>Cards left ${T.help("tracker")}</h4>${T.trackerDetailHTML(td, NAMES, ME, null)}</div>` : "") +
+      (aid("study") ? `<div class="side-sec fill"><h4>Points lost ${T.help("lost")}</h4>${study || `<div class="muted" style="font-size:13px">Your bid and plays show here with the points each one lost.</div>`}</div>` : "");
   }
 
   const isCpu = (s) => (R && R.snap && R.snap.seats ? R.snap.seats[s].kind !== "human" : s !== ME);
@@ -462,7 +470,7 @@
       `<div style="display:flex;align-items:center;font-size:13px;color:var(--muted)">Computer level ${T.help("level", "spades")}</div>` +
       `<div class="seg levels" data-act="level">${lv.map((l) => `<button data-level="${l}" aria-pressed="${c.level === l}">${l[0].toUpperCase() + l.slice(1)}</button>`).join("")}</div>` +
       `<div class="muted" style="margin-bottom:12px">${rules.join(" · ")} · <a href="#settings" data-act="go-settings">change</a></div>` +
-      `<button class="btn primary wide" data-act="deal">Deal</button>` +
+      `${root.Profile ? root.Profile.challengeHTML() : ""}<button class="btn primary wide" data-act="deal">Deal</button>` +
       `<div class="start-row"><button class="btn" data-act="online">Play online</button>${root.Profile ? `<button class="btn pf-open" data-act="stats">${root.Profile.avatarSVG(root.Profile.avatar, 22)}My stats</button>` : ""}</div></div></div></div></div></div>`;
   }
 
@@ -478,7 +486,7 @@
       if (act === "stats") return openStats();
       if (act === "level") { const b = e.target.closest("[data-level]"); if (b) { cfg().level = b.dataset.level; Store.save(); render(); } return; }
       if (act === "go-settings") { e.preventDefault(); return root.App.go("settings"); }
-      if (act === "hint") return hint();
+      if (act === "hint") return S.chal ? undefined : hint();
       if (act === "menu") return menu();
       if (act === "pickbid") { const b = e.target.closest("[data-bid]"); if (b && !b.disabled) { S.bidPick = +b.dataset.bid; render(); } return; }
       if (act === "bid") return submitBid(S.bidPick, false);
@@ -487,7 +495,7 @@
       if (act === "give") return give();
       if (act === "undo") return undo();
       if (act === "review") return review();
-      if (act === "replay") { if (S.handStart && !S.online && !S.daily) { gen++; dealNext(S.handStart); } return; }
+      if (act === "replay") { if (S.handStart && !S.online && !S.daily && !S.chal) { gen++; dealNext(S.handStart); } return; }
       if (act === "next") return S.online ? send({ type: "next" }) : dealNext();
       if (act === "new") { if (S.online) return root.OnlineUI.leave("spades"); S = null; persist(); return render(); }
       if (act === "tracker") return T.openSheet(`<h3>Cards left ${T.help("tracker")}</h3>` + T.trackerDetailHTML(T.trackerData(S.game.hand, ME), NAMES, ME, null));
@@ -507,7 +515,7 @@
       try { S.game = S_.apply(g, { type: "bid", seat: ME, bid, blind }); }
       catch (err) { T.toast(err.message); return; }
     }
-    if (cfg().study && !blind) {
+    if (aid("study") && !blind) {
       // Points lost for the bid, from the advisor's numbers (it may still be finishing).
       const my = gen, hn = g.handNo;
       computeAdvice().then((A) => {
@@ -574,10 +582,10 @@
     T.openSheet(`<h3>Spades</h3><p>You and Partner against Left and Right. First team to ${S.game.opts.target} wins.</p>` +
       (S.daily ? `<p class="muted">Today's Daily game: the same deals for everyone, no Undo.</p>` : !S.done ? `<p class="muted">Leaving before the end counts as a loss in My stats.</p>` : "") +
       `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-m="new">New game</button><button class="btn" data-m="rules">Rules</button><button class="btn" data-m="strength">How strong?</button>${root.Profile ? `<button class="btn" data-m="stats">My stats</button>` : ""}</div>`,
-      (sh) => sh.addEventListener("click", (e) => {
+      (sh) => sh.addEventListener("click", async (e) => {
         const b = e.target.closest("[data-m]");
         if (!b) return;
-        if (b.dataset.m === "new") { T.closeSheet(); quit(); gen++; S = null; persist(); render(); }
+        if (b.dataset.m === "new") { T.closeSheet(); if (!(await leaveOk())) return; quit(); gen++; S = null; persist(); render(); }
         if (b.dataset.m === "rules") { T.closeSheet(); setTimeout(() => root.Lab.rulesSheet("spades"), 30); }
         if (b.dataset.m === "strength") { T.closeSheet(); setTimeout(() => root.Lab.strengthSheet("spades"), 30); }
         if (b.dataset.m === "stats") { T.closeSheet(); setTimeout(openStats, 30); }
@@ -606,7 +614,7 @@
       const wasOnline = !!R;
       R = null; ME = 0; US = 0; THEM = 1; NAMES = BASE_NAMES;
       if (wasOnline && (!S || S.online)) { gen++; S = null; restore(); }
-      if (wasOnline && snap && snap.status === "closed") T.toast("The room closed");
+      if (wasOnline && snap && snap.status === "closed") { T.toast("The room closed"); if (root.HSProfile && root.HSProfile.use("spades", startDaily)) root.Profile.cancel("online"); }
       if (root.App && root.App.tab === "spades") render();
       return;
     }

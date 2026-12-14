@@ -43,6 +43,7 @@
     const html = `<h3>Play online</h3>` +
       `<p class="muted" style="font-size:13px;margin:0 0 10px">Make a room and send the code to friends, or join theirs. Empty seats are played by computers.</p>` +
       `<label class="fld"><span>Your name</span><input id="on-name" maxlength="20" autocomplete="nickname" value="${T.esc(myName())}" placeholder="Name"></label>` +
+      (root.Profile ? root.Profile.challengeHTML() : "") +
       `<div class="on-row"><button class="btn primary" data-on="create">Make a room</button></div>` +
       `<div class="on-or">or join</div>` +
       `<div class="on-row"><input id="on-code" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="Code" aria-label="Room code"><button class="btn" data-on="join">Join</button></div>` +
@@ -109,6 +110,7 @@
   async function leave(kind) {
     const r = rooms[kind];
     if (!r) return;
+    if (root.HSProfile && !(await root.HSProfile.ask("online"))) return;
     const cb = r.onSnap;
     r.snap = null;
     try { await r.ctl.leave(); } catch (e) { /* ignore */ }
