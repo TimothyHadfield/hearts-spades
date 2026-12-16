@@ -9,8 +9,19 @@
   let modP = null;
 
   function loadModule() {
-    if (!modP) modP = import(new URL("js/online.js?v=a3d0418b", document.baseURI).href);
+    if (!modP) modP = import(new URL("js/online.js?v=9e5f984d", document.baseURI).href);
     return modP;
+  }
+  // "Find players" (shared online.js): lists waiting rooms of the game whose sheet is open;
+  // a tap types the code and presses Join. Started once, the first time the sheet opens.
+  let cur = null, finding = false;
+  function startFind() {
+    if (finding) return;
+    finding = true;
+    loadModule().then((mod) => mod.findPlayers({
+      online: () => controller(cur.kind, cur.onSnap).then((r) => r.ctl),
+      code: "#on-code", join: '[data-on="join"]', create: '[data-on="create"]',
+    })).catch(() => { finding = false; });
   }
   const savedRoom = (kind) => { try { return JSON.parse(localStorage.getItem("online." + kind)); } catch (e) { return null; } };
   const myName = () => (Store.data.online && Store.data.online.name) || "";
@@ -48,6 +59,8 @@
       `<div class="on-or">or join</div>` +
       `<div class="on-row"><input id="on-code" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="Code" aria-label="Room code"><button class="btn" data-on="join">Join</button></div>` +
       `<p class="on-msg muted" id="on-msg" style="font-size:13px;min-height:18px;margin:8px 0 0"></p>`;
+    cur = { kind, onSnap };
+    startFind();
     T.openSheet(html, (sh) => {
       const msg = (t) => { const m = sh.querySelector("#on-msg"); if (m) m.textContent = t; };
       sh.addEventListener("click", async (e) => {
@@ -63,7 +76,7 @@
           if (b.dataset.on === "create") res = await r.ctl.createRoom({ name, seats: ["human", "empty", "empty", "empty"], options });
           else {
             const code = sh.querySelector("#on-code").value.trim().toUpperCase();
-            if (code.length !== 5) { msg("Room codes are 5 letters."); b.disabled = false; return; }
+            if (!/^([0-9]{2}|[A-Z0-9]{4,8})$/.test(code)) { msg("Type the room code."); b.disabled = false; return; }
             res = await r.ctl.joinRoom(code, name);
           }
           if (res.ok) T.closeSheet(); else { msg(res.message || "That didn't work."); b.disabled = false; }

@@ -1,7 +1,7 @@
 /* worker.js — runs the look-ahead maths (hints, points lost, computer moves, odds) off the
  * main thread so taps and animations never freeze. Messages: {id, fn, args} -> {id, result} or {id, error}. */
 /* global importScripts */
-importScripts("cards.js?v=2026-12-14a", "hearts.js?v=2026-12-14a", "hearts-ai.js?v=2026-12-14a", "spades.js?v=2026-12-14a", "spades-ai.js?v=2026-12-14a", "think-fns.js?v=2026-12-14a");
+importScripts("cards.js?v=2026-12-16a", "hearts.js?v=2026-12-16a", "hearts-ai.js?v=2026-12-16a", "spades.js?v=2026-12-16a", "spades-ai.js?v=2026-12-16a", "think-fns.js?v=2026-12-16a");
 self.onmessage = (e) => {
   const { id, fn, args } = e.data;
   try { self.postMessage({ id, result: self.ThinkFns[fn].apply(null, args) }); }
