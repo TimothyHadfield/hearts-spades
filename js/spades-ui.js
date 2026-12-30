@@ -451,7 +451,7 @@
     if (root.GameFX) root.GameFX.observe("spades", null, el);
     if (R && R.snap && R.snap.status === "lobby") {
       el.innerHTML = `<div class="game"><div class="game-main">` +
-        `<div class="bar"><div class="grow"><span class="title">Spades</span><span class="meta">Online room · partners sit across</span></div></div>` +
+        `<div class="bar"><div class="grow"><a class="title" href="../" aria-label="All games" style="color:inherit;text-decoration:none;width:fit-content">Spades</a><span class="meta">Online room · partners sit across</span></div></div>` +
         `<div class="table tbl-surface tbl-felt-green"><div class="felt">${root.OnlineUI.lobbyHTML(R.snap, (i) => i === ME ? "You" : BASE_NAMES[T.rel(i, ME)])}</div></div></div></div>`;
       return;
     }
@@ -464,7 +464,7 @@
     if (c.firstLead === "2c") rules.push("2♣ leads");
     if (c.bidding && c.bidding !== "standard") rules.unshift(c.bidding[0].toUpperCase() + c.bidding.slice(1) + " bidding");
     el.innerHTML = `<div class="game"><div class="game-main">` +
-      `<div class="bar"><div class="grow"><span class="title">Spades</span><span class="meta">You + computer partner vs 2 computers</span></div></div>` +
+      `<div class="bar"><div class="grow"><a class="title" href="../" aria-label="All games" style="color:inherit;text-decoration:none;width:fit-content">Spades</a><span class="meta">You + computer partner vs 2 computers</span></div></div>` +
       `<div class="table tbl-surface tbl-felt-green"><div class="felt">${T.restDeckHTML()}<div class="panel-c start"><h3>New game</h3>` +
       `<div class="seats"><div>Left<b>Computer</b></div><div>Partner<b>Computer</b></div><div>Right<b>Computer</b></div></div>` +
       `<div style="display:flex;align-items:center;font-size:13px;color:var(--muted)">Computer level ${T.help("level", "spades")}</div>` +
