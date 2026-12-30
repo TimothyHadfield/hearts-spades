@@ -1,5 +1,10 @@
 # Hearts & Spades — chat log
 
+## 2026-12-30 — new-user test fix (builder, manager brief)
+- **Asked:** fix the bugs a new-user test found. Here: the guided first game's note sat on Pass, and a tap there pressed the note's Back.
+- **Cause / fix:** the step only named the hand, so the note was placed over the line above it, where Pass is. The step now names both (also "Follow suit", whose note covered that line on a phone held sideways).
+- **Verified:** `tests/coach.ui.mjs` in WebKit at 393×659, 320×568, 659×393, 1440×900: seen failing on the old code, passes now; rest of the suite in progress.md's list.
+
 ## 2026-12-01 — stronger Hard computers (builder agent)
 - **Asked (Tim, all games):** "could you also deploy a bunch of agents to work on making the computers a lot better at the board and card games? I eventually want to make them all basically perfect, but let's just start with very very good for now".
 - **Decided:** keep the level names; the new brain goes into Hard (generic name). Method = determinized look-ahead (PIMC) made ~50x faster with bit-mask simulators, plus inference from play (Hearts) and bids (Spades), a look-ahead Hearts pass and a simulated Spades bid with a nil margin. ISMCTS parked (too slow for a phone in under 1 s).
