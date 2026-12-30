@@ -315,7 +315,7 @@
     const td = T.trackerData(h, ME);
     el.innerHTML =
       `<div class="game"><div class="game-main">` +
-      `<div class="bar"><div class="grow"><a class="title" href="../" aria-label="All games" style="color:inherit;text-decoration:none;width:fit-content">Hearts</a><span class="meta">${S.daily ? "Daily · " : S.tutorial ? "Guided game · " : ""}${metaTxt} · ${S.level}</span></div>` +
+      `<div class="bar"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><div class="grow"><a class="title" href="../" aria-label="All games" style="color:inherit;text-decoration:none;width:fit-content">Hearts</a><span class="meta">${S.daily ? "Daily · " : S.tutorial ? "Guided game · " : ""}${metaTxt} · ${S.level}</span></div>` +
       (S.chal ? root.Profile.markHTML(S.online ? "online" : "g") : `<button class="btn sm hint-btn${S.hint ? " on" : ""}${S.thinking ? " thinking" : ""}" data-act="hint" ${(myTurn || (passing && !h.passes[ME])) && !S.thinking ? "" : "disabled"}>Hint</button>`) +
       `<button class="icon-btn" data-act="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>` +
       `<div class="table tbl-surface tbl-felt-green${padOut ? " end" : ""}${N !== 4 ? " n" + N : ""}"><div class="felt">${seats}${T.trickHTML(trickShown, ME, S.freshTrick, win, S.collecting ? win : null, N)}${S.dealAnim ? T.deckHTML() : ""}${center}${moon}</div>` +
@@ -468,7 +468,7 @@
     if (root.GameFX) root.GameFX.observe("hearts", null, el);
     if (R && R.snap && R.snap.status === "lobby") {
       el.innerHTML = `<div class="game"><div class="game-main">` +
-        `<div class="bar"><div class="grow"><a class="title" href="../" aria-label="All games" style="color:inherit;text-decoration:none;width:fit-content">Hearts</a><span class="meta">Online room · ${T.esc(R.snap.options && R.snap.options.level || "medium")} computers</span></div></div>` +
+        `<div class="bar"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><div class="grow"><a class="title" href="../" aria-label="All games" style="color:inherit;text-decoration:none;width:fit-content">Hearts</a><span class="meta">Online room · ${T.esc(R.snap.options && R.snap.options.level || "medium")} computers</span></div></div>` +
         `<div class="table tbl-surface tbl-felt-green"><div class="felt">${root.OnlineUI.lobbyHTML(R.snap, (i) => i === ME ? "You" : BASE_NAMES[T.rel(i, ME)])}</div></div></div></div>`;
       return;
     }
@@ -487,7 +487,7 @@
     if (c.queenBreaks) rules.push("Q♠ breaks hearts");
     if (c.bleed) rules.push("points on trick 1");
     el.innerHTML = `<div class="game"><div class="game-main">` +
-      `<div class="bar"><div class="grow"><a class="title" href="../" aria-label="All games" style="color:inherit;text-decoration:none;width:fit-content">Hearts</a><span class="meta">You vs ${np - 1} computers · lowest score wins</span></div></div>` +
+      `<div class="bar"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><div class="grow"><a class="title" href="../" aria-label="All games" style="color:inherit;text-decoration:none;width:fit-content">Hearts</a><span class="meta">You vs ${np - 1} computers · lowest score wins</span></div></div>` +
       `<div class="table tbl-surface tbl-felt-green"><div class="felt">${T.restDeckHTML()}<div class="panel-c start">` +
       `<h3>New game</h3>` +
       `<div class="seg players" data-act="players" aria-label="Players">${[3, 4, 5].map((n) => `<button data-players="${n}" aria-pressed="${np === n}">${n} players</button>`).join("")}</div>` +

@@ -302,7 +302,7 @@
 
     const makeChip = !S.chal && S.make && S.make.bid !== null && h.phase === "play" ? makeChipHTML() : "";
 
-    const bar = `<div class="bar"><div class="grow"><span class="title">Us ${g.scores[US]} <span style="color:var(--muted);font-weight:500;font-size:12px">${g.bags[US]} bag${g.bags[US] === 1 ? "" : "s"}</span> · <span class="warm">Them ${g.scores[THEM]}</span> <span style="color:var(--muted);font-weight:500;font-size:12px">${g.bags[THEM]}</span></span>` +
+    const bar = `<div class="bar"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><div class="grow"><span class="title">Us ${g.scores[US]} <span style="color:var(--muted);font-weight:500;font-size:12px">${g.bags[US]} bag${g.bags[US] === 1 ? "" : "s"}</span> · <span class="warm">Them ${g.scores[THEM]}</span> <span style="color:var(--muted);font-weight:500;font-size:12px">${g.bags[THEM]}</span></span>` +
       `<span class="meta">Hand ${g.handNo + (h.phase === "done" ? 0 : 1)} · to ${g.opts.target} · ${S.level}${h.phase === "play" ? ` · bids ${teamBid(h, US)}–${teamBid(h, THEM)}` : ""}</span></div>` +
       (S.chal ? root.Profile.markHTML(S.online ? "online" : "g") : `<button class="btn sm hint-btn${S.hint ? " on" : ""}${S.thinking ? " thinking" : ""}" data-act="hint" ${myAct && S.looked && !S.thinking ? "" : "disabled"}>Hint</button>`) +
       `<button class="icon-btn" data-act="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>`;
@@ -451,7 +451,7 @@
     if (root.GameFX) root.GameFX.observe("spades", null, el);
     if (R && R.snap && R.snap.status === "lobby") {
       el.innerHTML = `<div class="game"><div class="game-main">` +
-        `<div class="bar"><div class="grow"><a class="title" href="../" aria-label="All games" style="color:inherit;text-decoration:none;width:fit-content">Spades</a><span class="meta">Online room · partners sit across</span></div></div>` +
+        `<div class="bar"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><div class="grow"><a class="title" href="../" aria-label="All games" style="color:inherit;text-decoration:none;width:fit-content">Spades</a><span class="meta">Online room · partners sit across</span></div></div>` +
         `<div class="table tbl-surface tbl-felt-green"><div class="felt">${root.OnlineUI.lobbyHTML(R.snap, (i) => i === ME ? "You" : BASE_NAMES[T.rel(i, ME)])}</div></div></div></div>`;
       return;
     }
@@ -464,7 +464,7 @@
     if (c.firstLead === "2c") rules.push("2♣ leads");
     if (c.bidding && c.bidding !== "standard") rules.unshift(c.bidding[0].toUpperCase() + c.bidding.slice(1) + " bidding");
     el.innerHTML = `<div class="game"><div class="game-main">` +
-      `<div class="bar"><div class="grow"><a class="title" href="../" aria-label="All games" style="color:inherit;text-decoration:none;width:fit-content">Spades</a><span class="meta">You + computer partner vs 2 computers</span></div></div>` +
+      `<div class="bar"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><div class="grow"><a class="title" href="../" aria-label="All games" style="color:inherit;text-decoration:none;width:fit-content">Spades</a><span class="meta">You + computer partner vs 2 computers</span></div></div>` +
       `<div class="table tbl-surface tbl-felt-green"><div class="felt">${T.restDeckHTML()}<div class="panel-c start"><h3>New game</h3>` +
       `<div class="seats"><div>Left<b>Computer</b></div><div>Partner<b>Computer</b></div><div>Right<b>Computer</b></div></div>` +
       `<div style="display:flex;align-items:center;font-size:13px;color:var(--muted)">Computer level ${T.help("level", "spades")}</div>` +
