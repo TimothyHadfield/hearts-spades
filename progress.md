@@ -2,7 +2,7 @@
 
 ## START HERE
 Read order: this file → CLAUDE.md → docs/rules-check.md → docs/ideas.md → chat.md.
-2026-12-30 (build 20261230f): profile kit 2.4.2, files swapped only (games between friends aren't wired here, so that part stays off).
+2026-12-30 (build 20261230g): profile kit 2.4.2 + shared `online.js` a77165e1 (a winner who leaves a finished online game keeps their name), files swapped only (games between friends aren't wired here, so that part stays off).
 2026-12-30 (build 20261230e): the blue and orange buttons (Deal, Pass, Bid) turned dark under their dark text when pointed at or just tapped (contrast 1.2). `.btn.primary` / `.btn.warm` have their own `:hover` now; a new coloured `.btn` needs one too. Test: `node tests/hover.ui.mjs` (serves itself; failed 9 checks before).
 2026-12-30 (build 20261230c, new-user test): the guided game's note covered the **Pass** button (a tap there went back a step). `js/coach-hs.js` steps "Pass three cards" and "Follow suit" now target the hand AND `.prompt`, the line above it. Test: `node tests/coach.ui.mjs` (4 sizes, real taps; failed 10 checks before). Profile kit 2.3.0. A new coach step that asks for a tap must list what is tapped in `target`.
 Last updated: 2026-12-01 (stronger Hard computers for both games; builder agent).
