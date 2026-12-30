@@ -74,7 +74,9 @@ a { color: var(--accent); }
 .btn:active:not(:disabled) { transform: scale(.97); }
 .btn:disabled { opacity: .4; cursor: default; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #0d1424; }
+.btn.primary:hover:not(:disabled) { background: #86b7ff; } /* .btn:hover above would put the dark fill under the dark text */
 .btn.warm { background: var(--accent-warm); border-color: var(--accent-warm); color: #231703; }
+.btn.warm:hover:not(:disabled) { background: #f5c273; }
 .btn.ghost { background: transparent; }
 .btn.sm { padding: 5px 11px; min-height: 32px; font-size: 13px; border-radius: 8px; }
 .btn.wide { width: 100%; }
