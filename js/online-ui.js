@@ -9,12 +9,13 @@
   let modP = null;
 
   function loadModule() {
-    if (!modP) modP = import(new URL("js/online.js?v=b68202f2", document.baseURI).href);
+    if (!modP) modP = import(new URL("js/online.js?v=e980ca45", document.baseURI).href);
     return modP;
   }
   // "Find players" (shared online.js): lists waiting rooms of the game whose sheet is open;
   // a tap types the code and presses Join. Started once, the first time the sheet opens.
   let cur = null, finding = false;
+  let joining = null;        // the controller whose friend's host has been asked for a seat and hasn't answered yet
   function startFind() {
     if (finding) return;
     finding = true;
@@ -59,13 +60,13 @@
       `<div class="on-or">or join</div>` +
       `<div class="on-row"><input id="on-code" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="Code" aria-label="Room code"><button class="btn" data-on="join">Join</button></div>` +
       `<p class="on-msg muted" id="on-msg" style="font-size:13px;min-height:18px;margin:8px 0 0"></p>`;
-    cur = { kind, onSnap };
+    const mine = cur = { kind, onSnap };
     startFind();
     T.openSheet(html, (sh) => {
       const msg = (t) => { const m = sh.querySelector("#on-msg"); if (m) m.textContent = t; };
       sh.addEventListener("click", async (e) => {
         const b = e.target.closest("[data-on]");
-        if (!b || b.disabled) return;
+        if (!b || b.disabled || cur !== mine) return;   // (the sheet's box stays, and so do the listeners of sheets opened before: not theirs)
         const name = sh.querySelector("#on-name").value.trim();
         if (!name) { msg("Type your name first."); sh.querySelector("#on-name").focus(); return; }
         setName(name);
@@ -77,12 +78,13 @@
           else {
             const code = sh.querySelector("#on-code").value.trim().toUpperCase();
             if (!/^([0-9]{2}|[A-Z0-9]{4,8})$/.test(code)) { msg("Type the room code."); b.disabled = false; return; }
-            res = await r.ctl.joinRoom(code, name);
+            joining = r.ctl;
+            try { res = await r.ctl.joinRoom(code, name); } finally { joining = null; }
           }
-          if (res.ok) T.closeSheet(); else { msg(res.message || "That didn't work."); b.disabled = false; }
+          if (res.ok) T.closeSheet(); else { msg(res.left ? "" : res.message || "That didn't work."); b.disabled = false; }
         } catch (err) { msg("Couldn't reach the online service. Check your connection."); b.disabled = false; }
       });
-    });
+    }, () => { if (joining) joining.leave(); });   // closed while the host hasn't answered: the join stops
   }
 
   /** Lobby panel for the felt. seatLabel(i) gives the table position name for seat i. */

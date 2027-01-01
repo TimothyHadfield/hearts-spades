@@ -1,6 +1,7 @@
 # Hearts & Spades — progress
 
 ## START HERE
+2027-01-01 (build 20270101a): **shared kits swapped: `online.js` e980ca45, profile 2.5.2, fx 1.0.4** (nobody waits after the host's page reloads right after a friend's move; leaving takes at most about 3 s). `js/online-ui.js`: closing the online sheet or Back while the host hasn't answered stops the join, a join that was left says nothing (`r.left`), and the sheet's buttons act for the game it was opened from (after opening it in Hearts and then in Spades, the Hearts one still answered). `js/table.js` `openSheet(html, onOpen, onClosed)`.
 Read order: this file → CLAUDE.md → docs/rules-check.md → docs/ideas.md → chat.md.
 2026-12-30 (build 20261230g): profile kit 2.4.2 + shared `online.js` a77165e1 (a winner who leaves a finished online game keeps their name), files swapped only (games between friends aren't wired here, so that part stays off).
 2026-12-30 (build 20261230e): the blue and orange buttons (Deal, Pass, Bid) turned dark under their dark text when pointed at or just tapped (contrast 1.2). `.btn.primary` / `.btn.warm` have their own `:hover` now; a new coloured `.btn` needs one too. Test: `node tests/hover.ui.mjs` (serves itself; failed 9 checks before).

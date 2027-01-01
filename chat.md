@@ -1,5 +1,8 @@
 # Hearts & Spades — chat log
 
+## 2027-01-01 — shared kits e980ca45 / 2.5.2 / 1.0.4 (kit rollout builder, build 20270101a)
+- Kits copied; Back or closing the sheet stops a join in progress, no message for a join that was left. Verified on the emulators in WebKit with Hearts (join and leave with the host away, Back while joining, reload without internet, host reload after a friend's move) + every `tests/*.test.*`.
+
 ## 2026-12-30 — new-user test fix (builder, manager brief)
 - **Asked:** fix the bugs a new-user test found. Here: the guided first game's note sat on Pass, and a tap there pressed the note's Back.
 - **Cause / fix:** the step only named the hand, so the note was placed over the line above it, where Pass is. The step now names both (also "Follow suit", whose note covered that line on a phone held sideways).

@@ -38,8 +38,10 @@
   };
 
   // ------------------------------------------------------------------ sheet
-  let sheetOpen = false;
-  function openSheet(html, bind) {
+  let sheetOpen = false, sheetClosed = null;
+  /** closed: called once when this sheet goes away (Close, a tap beside it, the phone's Back, or the game itself). */
+  function openSheet(html, bind, closed) {
+    sheetClosed = closed || null;
     const back = document.getElementById("sheet-back"), sh = document.getElementById("sheet");
     sh.innerHTML = html + `<div class="acts"><span></span><button class="btn" data-close>Close</button></div>`;
     back.hidden = false;
@@ -52,6 +54,8 @@
     document.getElementById("sheet-back").hidden = true;
     document.getElementById("sheet").innerHTML = "";
     if (!fromPop) { try { history.back(); } catch (e) { /* ignore */ } }
+    const f = sheetClosed; sheetClosed = null;
+    if (f) f();
   }
   function initSheet() {
     const back = document.getElementById("sheet-back");
