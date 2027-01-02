@@ -51,6 +51,27 @@ The lead's examples are in Hard already: it plays out by the Medium rules, and w
 
 **Bar: lower 95% bound above 52% of games (Spades), above 27% (Hearts), against today's Hard given as many deals as fit in the same time a card.** Sizes, seeds and Hard's number of deals are written here before those games. No gain = log it, the line is finished.
 
+### The run (step `honest`), fixed BEFORE its games; the lead said go 2027-01-02
+Whole games, seats exchanged on the same decks, one read, reasoned 2.5 job-hours (0.3 of 4 are used).
+| Row | Player | Against | Games | Seeds | Bar |
+|---|---|---|---|---|---|
+| hearts-deep | `deep` for all tricks left, 40 deals a card; pass as today | three Hards with 1,480 deals a card | 1,200 | 4301-4302 | lower bound above **27%** |
+| spades-deep | `deep` for all tricks left, 50 deals a card; bid as today | Hards with 2,210 deals a card | 1,200 | 4311-4313 | lower bound above **52%** |
+| hearts-win | `win`, otherwise Hard | three Hards as they are | 2,000 | 4321 | lower bound above **27%** |
+| spades-win | `win`, otherwise Hard | Hards as they are | 2,000 | 4331 | lower bound above **52%** |
+
+The numbers of deals give both sides the same time a card: measured on the laptop, `node tools/strong/time.js`, 29 ms in Hearts and 49 ms in Spades. The bound of a row in parts is pooled from the parts.
+
+**Control: is the true-hands player broken?** Against Hard, the decks of the room test.
+| Row | Player | Games |
+|---|---|---|
+| hearts-one-deal, spades-one-deal | Hard with ONE honest made-up deal a decision (pass and bid too) | 200 each |
+| spades-peek-bid-only, spades-peek-play-only | true hands for the bid only, or for the cards only | 200 each |
+
+Read like this: one honest deal about as bad as the true hands (Spades 1.9%, Hearts 14.6%) = "it trusts one line too much" holds. Much better than the true hands = the true-hands player has a fault, and the last two rows say where.
+
+Both changes miss in a game = logged, the line is finished for that game.
+
 ## Honest or not
 - Every player gets the arena's view: other hands blank, other passes blank. The true hands are an extra argument that only a `peek=1` player is given (`truthFor` in `tools/arena.js`).
 - `node tests/strong.test.js`: with the switches off the trial players pick what Hard picks, card, pass and bid. With `deep` and `win`, exchanging the hidden hands changes neither the view nor the answer; the peeking player's answers do change, so the check can see a peek.

@@ -157,10 +157,12 @@ function bid(game, seat, cfg, rnd, truth) {
   return cands[best];
 }
 
-function chooseBid(game, seat, level, rnd, truth) { return bid(game, seat, LEVELS[level], rnd, truth); }
+// peekOnly=bid or play: the true hands for that half only, the other half is today's Hard (finds a fault).
+const part = (cfg, half) => (cfg.peek && cfg.peekOnly && cfg.peekOnly !== half ? Object.assign({}, cfg, { peek: 0 }) : cfg);
+function chooseBid(game, seat, level, rnd, truth) { return bid(game, seat, part(LEVELS[level], "bid"), rnd, truth); }
 function chooseMove(game, seat, level, rnd, truth) {
   const moves = S.legal(game.hand, seat);
   if (moves.length === 1) return moves[0];
-  return search(game, seat, LEVELS[level], rnd, truth)[0].card;
+  return search(game, seat, part(LEVELS[level], "play"), rnd, truth)[0].card;
 }
 module.exports = { LEVELS, chooseBid, chooseMove, chooseExchange: AI.chooseExchange, search, winChance, makeJudge, deepPick };
