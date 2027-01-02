@@ -119,6 +119,31 @@ function main() {
     ok(n >= 30 && caught >= 5 && bids >= 30 && bidsCaught >= 5, `${n} cards (${caught} caught), ${bids} bids (${bidsCaught} caught)`);
   });
 
+  check("the peeker really has the true hands: among Medium players its forecast never gets worse and comes true exactly", () => {
+    let n = 0;
+    for (let k = 0; k < 40; k++) {
+      { const { g } = heartsAt(k, 0), h = g.hand, me = k % 4; let last = null;
+        while (h.phase === "play") {
+          const s = h.turn;
+          if (s !== me) { H.play(g, s, HA.mediumMove(h, s)); continue; }
+          const r = HX.search(heartsView(h, s), s, HX.LEVELS.peek, C.makeRng(1), g.opts, null, h.hands)[0];
+          ok(last === null || r.ev <= last + 1e-9, "Hearts forecast got worse"); last = r.ev; n++;
+          H.play(g, s, r.card);
+        }
+        ok(Math.abs(last - HA.value(h, me, g.opts)) < 1e-9, "Hearts forecast " + last + " did not come true"); }
+      { const { g } = spadesAt(k, 0), h = g.hand, me = k % 4, bags = g.bags.slice(); let last = null;
+        while (h.phase === "play") {
+          const s = h.turn;
+          if (s !== me) { S.play(g, s, SA.mediumMove(h, s)); continue; }
+          const r = SX.search(spadesView(g, s), s, SX.LEVELS.peek, C.makeRng(1), h.hands)[0];
+          ok(last === null || r.ev >= last - 1e-9, "Spades forecast got worse"); last = r.ev; n++;
+          S.play(g, s, r.card);
+        }
+        ok(Math.abs(last - SA.value(h, me, Object.assign({}, g, { bags }))) < 1e-9, "Spades forecast " + last + " did not come true"); }
+    }
+    ok(n > 900, n + " forecasts");
+  });
+
   check("the chance to win: fair shares, exact at the end, more points help in Spades and hurt in Hearts", () => {
     const near = (a, b) => ok(Math.abs(a - b) < 1e-9, a + " vs " + b);
     near(HX.winChance([10, 10, 10, 10], 2, 100), 0.25);

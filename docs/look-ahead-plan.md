@@ -6,8 +6,8 @@ Branch `look-ahead`, worktree `C:/Users/timha/AppData/Local/Temp/claude/wt/heart
 | Step | Result |
 |---|---|
 | Is a strong look-ahead already live? | **Yes**: Hard (docs/ai-strength.md) deals the unseen cards 120-150 times, plays each deal out with the Medium rules and takes the best card; pass and bid too |
-| 1. Is there room? (step `room`) | not run yet |
-| 2. Two changes to the honest player | only if there is room |
+| 1. Is there room? (step `room`, run 53321240595) | read once: **every row missed the bar**, so STOPPED as fixed. But the test doesn't show that Hard is near its ceiling (see its result) |
+| 2. Two changes to the honest player | **not played**. `deep` and `win` are written and pass the honesty test; the lead decides whether the line goes on |
 
 Start a GitHub step: name it in `.github/strong-run.json`, commit, `git push origin look-ahead:refs/heads/strong-run/<name>`.
 Limits from the lead: 4 job-hours in all, 6 jobs at once. Each result is read once.
@@ -27,6 +27,22 @@ For testing only, never for the site: a player that is handed the true hands, ag
 
 **Bar (the lead's): Spades 60% of games, Hearts 32% (even: 25%), as measured shares.** Each game is judged on its own.
 **Why a second row:** the plain row plays each card out once, by the Medium rules. If it gains little, that can also mean that one Medium play-out judges badly, and not that Hard is near the ceiling. So a game counts as "near the ceiling, stop" only when **both** its rows miss the bar. If only the deep row passes, the room lies in the play-outs.
+
+### Result (run 53321240595, read once 2027-01-02, 0.3 job-hours)
+| Row | Games won | 95% | Bar | Points a hand, peeker / Hard |
+|---|---|---|---|---|
+| hearts-peek | **14.6%** (even 25) | 12.1 to 17.1 | 32 | 8.4 / 6.9 (lower is better) |
+| hearts-peek-deep | **22.9%** | 20.0 to 25.8 | 32 | 7.7 / 7.3 |
+| spades-peek | **1.9%** (even 50) | 0.9 to 2.8 | 60 | -27.6 / 29.4 |
+| spades-peek-deep | **28.6%** | 25.5 to 31.7 | 60 | 6.9 / 20.0 |
+
+All four missed, so by the rule above: stop, no further games.
+**What it does not say:** that Hard is near the ceiling. Knowing more can't make a good player weaker, and here it lost to Hard (clearly in three rows; in hearts-peek-deep the interval still touches even). So these peekers use the true hands badly, and they can't serve as a ceiling.
+- Not a bug in what they are given (*measured*): among Medium players, whom it predicts exactly, the peeker's forecast never got worse and came true to the point in 40 hands of each game (`tests/strong.test.js`).
+- *Reasoned:* it trusts one exact line of play per card. Hard's players don't follow that line, so its plans break: its nils held 31% of the time and its contracts failed 54% of the time. Honest Hard averages 120-300 deals, which makes it careful.
+- The better play-outs lifted the peeker a lot on the same decks (Spades 1.9 to 28.6%, Hearts 14.6 to 22.9%). In Spades that row also dropped the 60 points against a nil, so the rise isn't the play-outs' alone. It is a hint, not a proof, for the honest player.
+
+**If the lead wants a real answer:** skip the ceiling question and play `deep` and `win` in the honest player directly, with the bars below. *Reasoned:* about 3 job-hours.
 
 ## 2. Two changes, one at a time, only for a game with room
 The lead's examples are in Hard already: it plays out by the Medium rules, and weighs deals by the cards seen (Hearts) and the bids seen (Spades bidding; for Spades card play it was tried on 2026-12-01 and gave nothing). So:
