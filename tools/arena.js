@@ -9,6 +9,8 @@
 //   node tools/arena.js spades        <pairs>  [A] [B] [seed] [workers]
 //       Whole games to 500, team A against team B. Each pair = 2 games on the same decks, teams swapped.
 //       Prints games won, points per hand and bid accuracy (set rate, tricks over the bid, nils made).
+//       A last argument (JSON) {"opts":{"target":200}} plays other rules; {"partner":"new:medium"} gives A that
+//       partner in place of a second A; {"rows":"file.json"} saves every pair of games (d = the decks' number).
 //   node tools/arena.js spades-hands  <pairs>  [A] [B] [seed] [workers]
 //       Single hands from 0-0 (faster, for tuning): points per hand gap with a 95% interval.
 //
@@ -150,11 +152,12 @@ function spadesHand(S, g, deck, players, rnd, tally) {
     S.play(g, s, card);
   }
   for (let t = 0; t < 2; t++) {
-    const T = tally[players[t].side];
+    const T = tally[[players[t], players[t + 2]].includes(players.A) ? "A" : "B"];
     T.hands++; T.pts += h.result[t].points;
     let contract = 0, made = 0;
     for (const s of [t, t + 2]) {
-      if (h.bids[s] === 0) { T.nils++; if (h.tricks[s] === 0) T.nilsMade++; }
+      // A Medium partner's nils (players.mate) are counted apart, so `nils` are the measured player's own.
+      if (h.bids[s] === 0) { const N = players[s] === players.mate ? tally.mate : T; N.nils++; if (h.tricks[s] === 0) N.nilsMade++; }
       else { contract += h.bids[s]; made += h.tricks[s]; }
     }
     if (contract > 0) {
@@ -165,19 +168,23 @@ function spadesHand(S, g, deck, players, rnd, tally) {
   }
 }
 const newTally = () => ({ hands: 0, pts: 0, nils: 0, nilsMade: 0, contracts: 0, bidSum: 0, over: 0, absErr: 0, sets: 0, bags: 0, exact: 0 });
-function spadesChunk({ mode, idx, A, B, seed }) {
+function spadesChunk({ mode, idx, A, B, seed, opts, partner }) {
   const S = require(path.join(__dirname, "../js/spades.js"));
   const pa = loadPlayer(A, "spades"), pb = loadPlayer(B, "spades");
-  pa.side = "A"; pb.side = "B";
+  const pm = partner ? loadPlayer(partner, "spades") : null;
+  if (pm) pm.bid = { ms: 0, calls: 0, maxMs: 0, times: [] };
   pa.bid = { ms: 0, calls: 0, maxMs: 0, times: [] }; pb.bid = { ms: 0, calls: 0, maxMs: 0, times: [] };
-  const tally = { A: newTally(), B: newTally() };
+  const tally = { A: newTally(), B: newTally(), mate: newTally() };
   const rows = [];
   for (const d of idx) {
     let win = 0, diff = 0, games = 0;
     for (let r = 0; r < 2; r++) {
       const deal = C.makeRng(mix(seed, d, 1)), rnd = C.makeRng(mix(seed, d, 10 + r));
-      const players = [0, 1, 2, 3].map((s) => (S.team(s) === r ? pa : pb));
-      const g = S.newGame({});
+      // With a partner given, A sits in one seat of its team and the partner in the other, in turn.
+      const seatA = r + 2 * ((d >> 2) & 1);
+      const players = [0, 1, 2, 3].map((s) => (S.team(s) !== r ? pb : pm && s !== seatA ? pm : pa));
+      players.A = pa; players.mate = pm;
+      const g = S.newGame(opts || {});
       g.dealer = d % 4;
       if (mode === "spades-hands") {
         spadesHand(S, g, C.shuffle(S.deckFor(g.opts), deal), players, rnd, tally);
@@ -192,7 +199,7 @@ function spadesChunk({ mode, idx, A, B, seed }) {
         if (g.winner === r) win++;
       }
     }
-    rows.push({ win: win / 2, diff: diff / 2, games });
+    rows.push({ d, win: win / 2, diff: diff / 2, games });
   }
   return { rows, tally, time: [pa, pb].map((p) => ({ ms: p.ms, calls: p.calls, maxMs: p.maxMs, times: p.times, bid: p.bid })) };
 }
@@ -224,19 +231,21 @@ if (isMainThread) {
   const A = process.argv[4] || "new:hard", B = process.argv[5] || "base:hard";
   const seed = +process.argv[6] || 1;
   const workers = Math.max(1, Math.min(+process.argv[7] || 2, count));
+  const { opts, partner, rows: rowsFile } = process.argv[8] ? JSON.parse(process.argv[8]) : {};
   const t0 = Date.now();
   const chunks = Array.from({ length: workers }, () => []);
   for (let i = 0; i < count; i++) chunks[i % workers].push(i);
   let done = 0;
   const rows = [], time = [null, null], tally = { A: newTally(), B: newTally() };
   for (let w = 0; w < workers; w++) {
-    const wk = new Worker(__filename, { workerData: { mode, idx: chunks[w], A, B, seed } });
+    const wk = new Worker(__filename, { workerData: { mode, idx: chunks[w], A, B, seed, opts, partner } });
     wk.on("message", (r) => {
       rows.push(...r.rows);
       for (let i = 0; i < 2; i++) time[i] = mergeTime(time[i], r.time[i]);
       if (r.tally) for (const k of ["A", "B"]) for (const x in r.tally[k]) tally[k][x] += r.tally[k][x];
       if (++done < workers) return;
-      const out = { mode, A, B, seed, seconds: f((Date.now() - t0) / 1000, 1) };
+      if (rowsFile) require("fs").writeFileSync(rowsFile, JSON.stringify({ mode, A, B, partner, opts, seed, rows: rows.sort((a, b) => a.d - b.d) }));
+      const out = { mode, A, B, partner, seed, opts, seconds: f((Date.now() - t0) / 1000, 1) };
       if (mode === "hearts") {
         const gap = meanCI(rows.map((x) => x.a - x.b));
         out.deals = rows.length; out.hands = rows.length * 4;

@@ -3,7 +3,7 @@
 (function (root) {
   "use strict";
   const KEY = "heartsSpades:v1";
-  const VERSION = "2027-01-01a";
+  const VERSION = "2027-01-02b";
 
   const DEFAULTS = {
     tab: "hearts",

@@ -5,6 +5,8 @@
  *  Hard   : bids by simulation (deals the unseen cards many times, plays them out, picks the
  *           bid with the best expected score, nil included) and plays by look-ahead
  *           (tries each card against many deals of the hidden cards, keeps the best).
+ *           "Best" is the chance to win the game from the score, not the points of the hand,
+ *           under the rules where that was measured (playsForGame); elsewhere it is the points.
  * Everything here uses only what the seat could know. */
 (function (root) {
   "use strict";
@@ -14,7 +16,7 @@
   const { suit, rank, SPADES } = C;
   const team = S.team;
 
-  const LEVELS = { easy: { random: 0.5 }, medium: {}, hard: { samples: 30, bidSims: 120, worlds: 150, bidWorlds: 300, bidInfer: 0.5, nilBias: 60, playInfer: 1 } };
+  const LEVELS = { easy: { random: 0.5 }, medium: {}, hard: { samples: 30, bidSims: 120, worlds: 150, bidWorlds: 300, bidInfer: 0.5, nilBias: 60, playInfer: 1, win: 1 } };
 
   const maxBy = (arr, f) => arr.reduce((a, b) => (f(b) > f(a) ? b : a));
   const minBy = (arr, f) => arr.reduce((a, b) => (f(b) < f(a) ? b : a));
@@ -602,6 +604,54 @@
     return (st, seat, blind) => { const t = seat & 1; return team1(st, t, blind) - team1(st, 1 - t, blind); };
   }
 
+  // ------------------------------------------------- playing for the game, not the hand's points
+  // Measured 2027-01-02 under the standard rules (docs/ai-strength.md). Any other rule that changes the
+  // play, the bids, the scoring or the end of the game keeps the points: it wasn't measured there.
+  const GAME_TARGETS = [500];
+  const GAME_RULES = ["nil", "blindNil", "bagLimit", "bagPenalty", "nilCounts", "spadesLead", "loseAt", "firstLead", "bidding", "jokers", "deucesHigh", "minTeam"];
+  function playsForGame(game) {
+    const o = game.opts || {}, D = S.DEFAULTS;
+    if (!GAME_TARGETS.includes(o.target) || !Array.isArray(game.scores) || !Array.isArray(game.bags)) return false;
+    return GAME_RULES.every((k) => o[k] === undefined || o[k] === D[k]);   // a rule an old saved game doesn't know is off
+  }
+  /** Chance that the team with `a` points and `bagsA` bags beats the other one, from the score after a hand.
+   *  Reasoned, not fitted: the gap moves by about 90 a hand, the leader gains about 40 a hand, a bag costs 3. */
+  function winChance(a, b, bagsA, bagsB, target) {
+    if (a >= target || b >= target) return a === b ? 0.5 : a > b ? 1 : 0;
+    const n = Math.max(0.6, (target - Math.max(a, b)) / 40);
+    return 1 / (1 + Math.exp(-((a - 3 * bagsA) - (b - 3 * bagsB)) / (50 * Math.sqrt(n))));
+  }
+  /** Judge of a finished play-out: `seat`'s chance to win the game. `bias` = points taken off (a nil bid). */
+  function makeGameJudge(game) {
+    const o = game.opts, limit = S.DEFAULTS.bagLimit, penalty = S.DEFAULTS.bagPenalty, out = [0, 0, 0, 0];
+    const team1 = (st, x, k) => {
+      let pts = 0, bg = 0, contract = 0, made = 0;
+      for (const s of [x, x + 2]) {
+        const bid = st.bids[s], tr = st.tricks[s];
+        if (bid === 0) { pts += tr === 0 ? 100 : -100; bg += tr; } else { contract += bid; made += tr; }
+      }
+      if (contract > 0) { if (made >= contract) { pts += 10 * contract; bg += made - contract; } else pts -= 10 * contract; } else bg += made;
+      pts += bg;
+      let after = game.bags[x] + bg;
+      while (after >= limit) { after -= limit; pts -= penalty; }
+      out[k] = game.scores[x] + pts; out[k + 1] = after;
+    };
+    return (st, seat, bias) => {
+      const t = seat & 1;
+      team1(st, t, 0); team1(st, 1 - t, 2);
+      return winChance(out[0] - bias, out[2], out[1], out[3], o.target);
+    };
+  }
+
+  /** Which of `ev` (higher is better) to take: the first best one, or, where several are equally good for
+   *  the game (it is won or lost whatever they do), the one among them with the most points. */
+  function bestOf(ev, pts) {
+    let best = 0;
+    for (let i = 1; i < ev.length; i++) if (ev[i] > ev[best]) best = i;
+    if (pts) { const m = ev[best]; for (let i = 0; i < ev.length; i++) if (ev[i] > m - 1e-9 && pts[i] > pts[best] + 1e-9) best = i; }
+    return best;
+  }
+
   /** Who needs how many hidden cards, and which are already placed (blind-nil swap). */
   function knowledge(h, seat) {
     const mine = new Set(h.hands[seat]);
@@ -672,8 +722,9 @@
     const h = game.hand;
     const moves = S.legal(h, seat);
     const root = simFrom(h, seat), K = knowledge(h, seat), score = makeScorer(game);
+    const judge = cfg.win && playsForGame(game) ? makeGameJudge(game) : null;
     const world = newSim(), st = newSim();
-    const sums = new Float64Array(moves.length);
+    const sums = new Float64Array(moves.length), pts = judge ? new Float64Array(moves.length) : null;
     const fit = cfg.playInfer && cfg.playInfer < 1 ? bidFit(game, seat, cfg.playInfer) : null;
     let wsum = 0;
     for (let k = 0; k < cfg.worlds; k++) {
@@ -685,8 +736,13 @@
         copySim(st, world);
         simPlay(st, seat, moves[i]);
         simRollout(st);
-        sums[i] += w * score(st, seat, h.blind);
+        const p = w * score(st, seat, h.blind);
+        if (judge) { sums[i] += w * judge(st, seat, 0); pts[i] += p; } else sums[i] += p;
       }
+    }
+    if (judge) {
+      const i = bestOf(sums.map((x) => x / wsum), pts);
+      return [i].concat(moves.map((c, j) => j).filter((j) => j !== i).sort((a, b) => sums[b] - sums[a])).map((j) => ({ card: moves[j], ev: sums[j] / wsum, pts: pts[j] / wsum }));
     }
     return moves.map((card, i) => ({ card, ev: sums[i] / wsum })).sort((a, b) => b.ev - a.ev);
   }
@@ -717,7 +773,7 @@
   }
 
   /** Hard's bid: deal the unseen cards many times, play each deal out once per candidate bid, best expected score. */
-  function fastBid(game, seat, cfg, rnd) {
+  function fastBid(game, seat, cfg, rnd, out) {   // `out` (tests) gets every bid's values
     const h = game.hand, mine = h.hands[seat];
     const mset = new Set(mine), unseen = [];
     for (const c of deckOf(h)) if (!mset.has(c)) unseen.push(c);
@@ -729,9 +785,9 @@
     if (game.opts.nil && h.bids[partner] !== 0) cands.push(0);
     if (ok && ok.length) { cands = cands.filter((b) => ok.includes(b)); if (!cands.length) cands = ok.slice(); }
     if (cands.length === 1) return cands[0];
-    const score = makeScorer(game);
+    const score = makeScorer(game), judge = cfg.win && playsForGame(game) ? makeGameJudge(game) : null;
     const st = newSim(), base = newSim();
-    const sums = new Float64Array(cands.length);
+    const sums = new Float64Array(cands.length), pts = judge ? new Float64Array(cands.length) : null;
     let wsum = 0;
     const lead0 = (h.dealer + 1) % 4;
     const dm = new Int32Array(4);
@@ -769,18 +825,22 @@
         for (let s = 0; s < 4; s++) st.bids[s] = bids[s];
         st.bids[seat] = cands[i];
         simRollout(st);
-        sums[i] += w * score(st, seat, blind);
+        const p = w * score(st, seat, blind);
+        if (judge) { sums[i] += w * judge(st, seat, cands[i] === 0 ? cfg.nilBias || 0 : 0); pts[i] += p; } else sums[i] += p;
       }
+    }
+    const evs = (x, bias) => Array.from(x, (v, i) => v / wsum - (cands[i] === 0 ? bias : 0));
+    if (judge) {
+      const ev = evs(sums, 0), pv = evs(pts, cfg.nilBias || 0);
+      if (out) cands.forEach((bid, i) => out.push({ bid, ev: ev[i], pts: pv[i] }));
+      return cands[bestOf(ev, pv)];
     }
     // Play-outs use Medium for everyone, which sets a nil less often than a strong table does:
     // a nil must beat the best number bid by `nilBias` points a hand.
-    const ev = (i) => sums[i] / wsum - (cands[i] === 0 ? cfg.nilBias || 0 : 0);
-    let best = 0;
-    for (let i = 1; i < cands.length; i++) if (ev(i) > ev(best)) best = i;
-    return cands[best];
+    return cands[bestOf(evs(sums, cfg.nilBias || 0), null)];
   }
 
-  const fast = { newSim, copySim, simFrom, simLegal, simPlay, simMedium, simRollout, makeScorer, knowledge, dealInto, search, fastBid };
+  const fast = { newSim, copySim, simFrom, simLegal, simPlay, simMedium, simRollout, makeScorer, knowledge, dealInto, search, fastBid, playsForGame, winChance, makeGameJudge };
 
   const api = {
     fast,
