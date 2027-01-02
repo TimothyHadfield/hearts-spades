@@ -6,8 +6,9 @@ Branch `look-ahead`, worktree `C:/Users/timha/AppData/Local/Temp/claude/wt/heart
 | Step | Result |
 |---|---|
 | Is a strong look-ahead already live? | **Yes**: Hard (docs/ai-strength.md) deals the unseen cards 120-150 times, plays each deal out with the Medium rules and takes the best card; pass and bid too |
-| 1. Is there room? (step `room`, run 53321240595) | read once: **every row missed the bar**, so STOPPED as fixed. But the test doesn't show that Hard is near its ceiling (see its result) |
-| 2. Two changes to the honest player | **not played**. `deep` and `win` are written and pass the honesty test; the lead decides whether the line goes on |
+| 1. Is there room? (step `room`, run 53321240595) | read once: **every row missed the bar**, but the test doesn't show that Hard is near its ceiling (see its result) |
+| 2. Two changes to the honest player (step `honest`, run 53322554757) | read once. **Spades: playing for the game instead of points (`win`) passed, 59.0% of 2,000 games against Hard (57.0 to 60.9).** Smarter play-outs (`deep`) missed. **Hearts: both missed, finished** |
+| Next | the auditor looks at Spades `win`; no page work before that |
 
 Start a GitHub step: name it in `.github/strong-run.json`, commit, `git push origin look-ahead:refs/heads/strong-run/<name>`.
 Limits from the lead: 4 job-hours in all, 6 jobs at once. Each result is read once.
@@ -42,8 +43,6 @@ All four missed, so by the rule above: stop, no further games.
 - *Reasoned:* it trusts one exact line of play per card. Hard's players don't follow that line, so its plans break: its nils held 31% of the time and its contracts failed 54% of the time. Honest Hard averages 120-300 deals, which makes it careful.
 - The better play-outs lifted the peeker a lot on the same decks (Spades 1.9 to 28.6%, Hearts 14.6 to 22.9%). In Spades that row also dropped the 60 points against a nil, so the rise isn't the play-outs' alone. It is a hint, not a proof, for the honest player.
 
-**If the lead wants a real answer:** skip the ceiling question and play `deep` and `win` in the honest player directly, with the bars below. *Reasoned:* about 3 job-hours.
-
 ## 2. Two changes, one at a time, only for a game with room
 The lead's examples are in Hard already: it plays out by the Medium rules, and weighs deals by the cards seen (Hearts) and the bids seen (Spades bidding; for Spades card play it was tried on 2026-12-01 and gave nothing). So:
 - **deep**: in the play-outs, for the next tricks, every seat tries each of its cards with a Medium play-out in that made-up deal. Its rivals are then no longer Medium players.
@@ -71,6 +70,28 @@ The numbers of deals give both sides the same time a card: measured on the lapto
 Read like this: one honest deal about as bad as the true hands (Spades 1.9%, Hearts 14.6%) = "it trusts one line too much" holds. Much better than the true hands = the true-hands player has a fault, and the last two rows say where.
 
 Both changes miss in a game = logged, the line is finished for that game.
+
+### Result (run 53322554757, read once 2027-01-02, 3.2 job-hours; 3.5 of 4 used in all)
+| Row | Games won | 95% | Bar | |
+|---|---|---|---|---|
+| **spades-win** | **59.0%** of 2,000 | 57.0 to 60.9 | 52 | **passed**, same time a card (2.1 ms) |
+| spades-deep | 46.3% of 1,200 | 43.6 to 49.0 | 52 | missed, weaker than Hard with more deals |
+| hearts-deep | 27.8% of 1,200 | 25.4 to 30.2 | 27 | missed |
+| hearts-win | 26.7% of 2,000 | 24.9 to 28.5 | 27 | missed |
+
+| Control | Games won of 200 | 95% |
+|---|---|---|
+| hearts-one-deal | 2.5% | 0.4 to 4.6 |
+| spades-one-deal | 0 of 200 | |
+| spades-peek-bid-only | 17.0% | 11.9 to 22.1 |
+| spades-peek-play-only | 23.5% | 17.8 to 29.2 |
+
+- **The true-hands player has no fault that this control can see:** one honest deal is even worse than the true hands in both games, so trusting one line too much is enough to explain it. Bid and cards each lose on their own.
+- **Hearts is finished:** both changes missed. That doesn't prove today's Hard is at the ceiling, only that these two changes don't clear the bar.
+- **spades-win** wins more games with *fewer* points a hand (26.8 against 30.5). *Reasoned:* that is what playing for the game and not for the hand looks like. Which of its decisions (bid, nil or cards) bring the gain was not measured.
+- Not measured for spades-win: weaker or other styles of rivals, other targets than 500, house rules, a human partner. It uses the scores and bags on the table, nothing hidden.
+
+**Next:** the auditor looks at `win` in `tools/strong/spades-x.js`. No page work before that.
 
 ## Honest or not
 - Every player gets the arena's view: other hands blank, other passes blank. The true hands are an extra argument that only a `peek=1` player is given (`truthFor` in `tools/arena.js`).
