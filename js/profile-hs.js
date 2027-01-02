@@ -9,10 +9,10 @@
   // Elo of each level from whole games between the levels (tools/sim-hearts-games.js and tools/sim-spades.js,
   // 2026-10-27): difference = 400·log10(p / (1 − p)), rounded to 10. Easy anchored at 1200.
   //   Hearts, 4 players, 2 v 2 seats: Medium 98.3% of games vs Easy (+700), Hard 71.5% vs Medium (+160).
-  //   Spades, team v team: Medium 87.5% vs Easy (+340), Hard 90.2% vs Medium (+390).
+  //   Spades, team v team: Medium 87.5% vs Easy (+340), Hard 93.4% vs Medium (+460; 2027-01-02, docs/spades-game-plan.md).
   const LEVELS = {
     hearts: [{ id: "easy", name: "Easy", rating: 1200 }, { id: "medium", name: "Medium", rating: 1900 }, { id: "hard", name: "Hard", rating: 2060 }],
-    spades: [{ id: "easy", name: "Easy", rating: 1200 }, { id: "medium", name: "Medium", rating: 1540 }, { id: "hard", name: "Hard", rating: 1930 }],
+    spades: [{ id: "easy", name: "Easy", rating: 1200 }, { id: "medium", name: "Medium", rating: 1540 }, { id: "hard", name: "Hard", rating: 2000 }],
   };
   const RANK = { easy: 0, medium: 1, hard: 2 };
   const won = (c) => !!(c.last && c.last.won);

@@ -25,4 +25,17 @@ Whole games to 500, default rules, teams exchanged on the same decks, fresh seed
 
 Reported again without a bar: how many nils it bids and makes (59% run: 4,930 bid and 56% made, against 4,494 and 63%).
 
+### Result (run 53329494947, code 897c852, read once 2027-01-02, 1.5 job-hours): every bar passed
+| Row | New Hard | Old Hard, same seats and decks | Bar |
+|---|---|---|---|
+| vs-old, 3,000 games | **58.9%** (57.3 to 60.6) | | passed (52) |
+| Medium partner, against two old Hards, 4,000 each | 36.7% (35.3 to 38.1) | 32.1% (30.8 to 33.5) | difference **+4.5** (2.9 to 6.2): passed (-3) |
+| Medium rivals, 4,000 each | 93.4% (92.7 to 94.2) | 90.5% (89.6 to 91.4) | difference **+2.9** (1.9 to 3.9): passed (-3) |
+| Time, tests job | 1.1 ms a card, 7.1 ms a bid | 1.1 and 7.0 | passed |
+
+**Nils, again:** it bids more of them and makes fewer. Against the old Hard 7,409 bid and 57% made, the old Hard 6,661 and 63%; with a Medium partner 4,510 and 58% against 4,023 and 63%; against Medium no difference (6,183 and 95% against 6,253 and 96%). It also scores fewer points a hand against the old Hard (26.5 against 29.1) while winning more games.
+Every pair of games is in the run's artifacts for 90 days; `node tools/paired.js` recomputes the table.
+**Not measured:** human partners and rivals, an iPhone's speed.
+Page: `node tests/spades-game.ui.mjs` (a game at Hard through the worker, reload, Lab text; phone and laptop).
+
 **Text on the site:** the Lab tab's Hard row gets row rivals-new (share and games) and the line "Beat the old Hard in X% of N computer games to 500, standard rules" from vs-old. Rating as in `js/profile-hs.js`: Medium 1540 + 400·log10(p / (1 - p)), rounded to 10, p = rivals-new.

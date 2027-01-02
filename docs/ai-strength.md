@@ -64,6 +64,11 @@ Move time (`node tools/time-ai.js`, fastest of 5 tries, laptop under full load):
 At about 3x slower on a phone that is under about 1 s everywhere; moves and bids run in the worker.
 The Hearts pass runs on the page at the deal (3 computers, about 0.1 s here, about 0.3 s on a phone).
 
+**2027-01-02, Spades Hard plays for the game** (chance to win from the score instead of points, default rules to 500 only;
+docs/spades-game-plan.md): beat the Hard above in 58.9% of 3,000 games (57.3 to 60.6), and Medium in 93.4% of 4,000
+(the Hard above: 90.5% on the same decks). Same time a move. This settles point 4 below for Spades. Hearts: the same idea
+and smarter play-outs were tried and missed their bar (branch `look-ahead`, docs/look-ahead-plan.md).
+
 ## 5. Next step toward perfect
 1. Stronger play-outs: replace Medium in the simulator with a cheap learned or tuned policy (the
    single biggest limit; more samples didn't help).

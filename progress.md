@@ -1,6 +1,7 @@
 # Hearts & Spades — progress
 
 ## START HERE
+2027-01-02 (build 20270102b): **Spades' Hard plays for the game, not for the hand's points** (docs/spades-game-plan.md): 58.9% of 3,000 games against the old Hard. Default rules to 500 only (`playsForGame` in js/spades-ai.js); any other rule keeps the old play. Changing Spades' Hard, the Spades scoring or a default rule: run `node tests/spades-game.test.js` (fixed answers); page: `node tests/spades-game.ui.mjs`. Lab number 93% and rating 2000 come from that run. Hearts: two ideas tried, both missed, finished.
 2027-01-01 (build 20270101a): **shared kits swapped: `online.js` e980ca45, profile 2.5.2, fx 1.0.4** (nobody waits after the host's page reloads right after a friend's move; leaving takes at most about 3 s). `js/online-ui.js`: closing the online sheet or Back while the host hasn't answered stops the join, a join that was left says nothing (`r.left`), and the sheet's buttons act for the game it was opened from (after opening it in Hearts and then in Spades, the Hearts one still answered). `js/table.js` `openSheet(html, onOpen, onClosed)`.
 Read order: this file → CLAUDE.md → docs/rules-check.md → docs/ideas.md → chat.md.
 2026-12-30 (build 20261230g): profile kit 2.4.2 + shared `online.js` a77165e1 (a winner who leaves a finished online game keeps their name), files swapped only (games between friends aren't wired here, so that part stays off).

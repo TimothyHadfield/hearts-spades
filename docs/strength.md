@@ -21,4 +21,6 @@ Teams swap seats every game. `node tools/sim-spades.js <games> <A> <B> <seed> <w
 | Medium | 50.2% | 2,000 | 52.7 vs 52.8 | 5.1% |
 | Hard (30 samples/move, 120 bid sims) | 90.9% | 308 | 69.7 vs 40.4 | 9.2% |
 
+Spades Hard since 2027-01-02: 93.4% of 4,000 games against Medium (docs/spades-game-plan.md).
+
 Raw output: `docs/strength-raw.txt`.
