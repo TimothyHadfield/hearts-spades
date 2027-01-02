@@ -1,0 +1,44 @@
+# The run of docs/spades-game-plan.md. Only on the run branch, never on main.
+name: spades-game
+
+on:
+  push:
+    branches: ['spades-game-run/**']
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - { part: tests }
+          - { part: vs-old, args: 'spades 1500 new:hard new:hard@win=0 4501 4', more: '{"rows":"out/vs-old.json"}' }
+          - { part: partner-new, args: 'spades 2000 new:hard new:hard@win=0 4502 4', more: '{"partner":"new:medium","rows":"out/partner-new.json"}' }
+          - { part: partner-old, args: 'spades 2000 new:hard@win=0 new:hard@win=0 4502 4', more: '{"partner":"new:medium","rows":"out/partner-old.json"}' }
+          - { part: rivals-new, args: 'spades 2000 new:hard new:medium 4503 4', more: '{"rows":"out/rivals-new.json"}' }
+          - { part: rivals-old, args: 'spades 2000 new:hard@win=0 new:medium 4503 4', more: '{"rows":"out/rivals-old.json"}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - if: matrix.part == 'tests'
+        run: |
+          mkdir -p out
+          for t in spades-game ai hearts spades odds variants house; do node tests/$t.test.js | tee -a out/tests.txt; test ${PIPESTATUS[0]} -eq 0 || exit 1; done
+          for t in online fx; do node tests/$t.test.mjs | tee -a out/tests.txt; test ${PIPESTATUS[0]} -eq 0 || exit 1; done
+          node tools/arena.js spades-hands 300 new:hard new:hard@win=0 4504 1 | tee out/time.txt
+      - if: matrix.part != 'tests'
+        run: mkdir -p out && node tools/arena.js ${{ matrix.args }} '${{ matrix.more }}' | tee out/${{ matrix.part }}.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.part }}
+          path: out/
+          retention-days: 90
