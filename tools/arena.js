@@ -33,6 +33,7 @@ function loadPlayer(spec, game) {
   const m = /^([^:]+):([^@]+)(?:@(.*))?$/.exec(spec);
   if (!m) throw new Error("bad player " + spec);
   const file = m[1] === "new" ? path.join(__dirname, "../js/" + game + "-ai.js")
+    : m[1] === "x" ? path.join(__dirname, "strong/" + game + "-x.js")   // look-ahead trials, docs/look-ahead-plan.md
     : m[1] === "base" ? path.join(__dirname, "baseline/" + game + "-ai.js") : path.resolve(m[1]);
   const AI = require(file);
   let level = m[2];
@@ -42,8 +43,11 @@ function loadPlayer(spec, game) {
     level = m[2] + "@" + m[3];
     AI.LEVELS[level] = Object.assign({}, AI.LEVELS[m[2]], over);
   }
-  return { AI, level, spec, ms: 0, calls: 0, maxMs: 0, times: [] };
+  const L = AI.LEVELS[level];
+  return { AI, level, spec, peek: !!(L && L.peek), ms: 0, calls: 0, maxMs: 0, times: [] };
 }
+/** The true hands, only for a player marked peek=1 (a test of how much room is left, never a real player). */
+const truthFor = (p, hands) => (p.peek ? hands.map((x) => x.slice()) : undefined);
 function timed(p, fn) {
   const t0 = process.hrtime.bigint();
   const r = fn();
@@ -70,14 +74,14 @@ function heartsHand(H, g, deck, players, rnd, opts) {
     const picks = [];
     for (let s = 0; s < n; s++) {
       const p = players[s];
-      picks.push(timed(p.pass, () => p.AI.choosePass(g.hand.hands[s].slice(), p.level, rnd, { offset: g.hand.passOffset, players: n, opts: g.opts, scores: g.scores.slice(), seat: s })));
+      picks.push(timed(p.pass, () => p.AI.choosePass(g.hand.hands[s].slice(), p.level, rnd, { offset: g.hand.passOffset, players: n, opts: g.opts, scores: g.scores.slice(), seat: s }, truthFor(p, g.hand.hands))));
     }
     for (let s = 0; s < n; s++) H.submitPass(g, s, picks[s]);
   }
   while (g.hand.phase === "play") {
     const s = g.hand.turn, p = players[s];
     const view = heartsView(g.hand, s);
-    const card = H.legal(g.hand, s).length === 1 ? H.legal(g.hand, s)[0] : timed(p, () => p.AI.chooseMove(view, s, p.level, rnd, opts, g.scores));
+    const card = H.legal(g.hand, s).length === 1 ? H.legal(g.hand, s)[0] : timed(p, () => p.AI.chooseMove(view, s, p.level, rnd, opts, g.scores.slice(), truthFor(p, g.hand.hands)));
     H.play(g, s, card);
   }
 }
@@ -137,7 +141,7 @@ function spadesHand(S, g, deck, players, rnd, tally) {
   while (h.phase === "bid") {
     const s = h.bidTurn, p = players[s];
     const view = spadesView(g, s);
-    S.submitBid(g, s, timed(p.bid, () => p.AI.chooseBid(view, s, p.level, rnd)), false);
+    S.submitBid(g, s, timed(p.bid, () => p.AI.chooseBid(view, s, p.level, rnd, truthFor(p, h.hands))), false);
   }
   while (h.phase === "exchange") {
     const x = h.exchange, s = x.step === "nil" ? x.nilSeat : (x.nilSeat + 2) % 4;
@@ -146,7 +150,7 @@ function spadesHand(S, g, deck, players, rnd, tally) {
   while (h.phase === "play") {
     const s = h.turn, p = players[s];
     const moves = S.legal(h, s);
-    const card = moves.length === 1 ? moves[0] : timed(p, () => p.AI.chooseMove(spadesView(g, s), s, p.level, rnd));
+    const card = moves.length === 1 ? moves[0] : timed(p, () => p.AI.chooseMove(spadesView(g, s), s, p.level, rnd, truthFor(p, h.hands)));
     S.play(g, s, card);
   }
   for (let t = 0; t < 2; t++) {
@@ -274,6 +278,8 @@ if (isMainThread) {
     });
     wk.on("error", (e) => { console.error(e); process.exit(1); });
   }
+} else if (!workerData || !workerData.mode) {
+  module.exports = { heartsView, spadesView, truthFor, loadPlayer };
 } else {
   parentPort.postMessage(GAMES[workerData.mode] === "hearts" ? heartsChunk(workerData) : spadesChunk(workerData));
 }

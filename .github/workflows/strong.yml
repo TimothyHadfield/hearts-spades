@@ -1,0 +1,60 @@
+# Look-ahead trials for Hearts and Spades (docs/look-ahead-plan.md). Plain Node, nothing to install.
+# Rows, sizes and seeds: tools/strong/job.js. Start: push a branch strong-run/<name> with .github/strong-run.json.
+name: strong
+
+on:
+  push:
+    branches: ['strong-run/**']
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      step: ${{ steps.p.outputs.step }}
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - id: p
+        run: node tools/strong/job.js plan | tee -a "$GITHUB_OUTPUT"
+      - name: Tests first
+        run: node tests/strong.test.js && node tests/ai.test.js
+
+  play:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tools/strong/job.js run ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ needs.plan.outputs.step }}-${{ matrix.part }}
+          path: out/
+          retention-days: 90
+
+  result:
+    needs: play
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - run: node tools/strong/job.js merge all | tee -a "$GITHUB_STEP_SUMMARY"
