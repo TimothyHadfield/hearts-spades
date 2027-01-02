@@ -9,7 +9,7 @@
   let modP = null;
 
   function loadModule() {
-    if (!modP) modP = import(new URL("js/online.js?v=e980ca45", document.baseURI).href);
+    if (!modP) modP = import(new URL("js/online.js?v=8cf0e991", document.baseURI).href);
     return modP;
   }
   // "Find players" (shared online.js): lists waiting rooms of the game whose sheet is open;
